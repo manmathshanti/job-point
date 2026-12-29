@@ -1,7 +1,8 @@
 // What Waypoint reads from a resume, and the version it makes for one job.
 import { test, expect } from '@playwright/test'
 process.env.WAYPOINT_DB=':memory:'
-const {extractResume,phoneIn,tailor}=await import('../server/resume.mjs')
+const {applicationPdf,extractResume,phoneIn,suggestResumeEdits,tailor}=await import('../server/resume.mjs')
+const {textOf}=await import('../server/resume-text.mjs')
 
 const resume=`Ravi Test | +91 98765 43210 | ravi@example.test
 Backend developer who enjoys clean interfaces and has worked with payment systems for five years.
@@ -59,4 +60,35 @@ test('without a resume, the profile is enough',async()=>{
   const {text}=await tailor({name:'Only Profile',skills:'Tally',history:'Accountant at Example',education:'B.Com'},job,false)
   expect(text).toBe('Only Profile\n\nSKILLS\nTally\n\nEXPERIENCE\nAccountant at Example\n\nEDUCATION\nB.Com')
   await expect(tailor({name:'Nobody'},job,false)).rejects.toThrow('Add your resume')
+})
+test('a PDF keeps the rupee sign, Hindi and accented names readable',async()=>{
+  const pdf=async text=>(await textOf('pdf',await applicationPdf({text}))).normalize('NFC')
+  const text=await pdf('मनमथ\nEXPERIENCE\n● Saved ₹40 lakh a year → grew sales\nWorked with Łukasz and Zoë')
+  expect(text).toContain('मनमथ')
+  expect(text).toMatch(/Saved ₹\s?40 lakh a year -> grew sales/)
+  expect(text).toMatch(/Worked with Ł\s?ukasz and Zoë/)
+  expect(await pdf('Zoë Example\nBuilt “tools” – 40% faster')).toContain('Built “tools” – 40% faster')
+  // Better no file than one that an employer cannot read.
+  await expect(applicationPdf({text:'தமிழ்'})).rejects.toThrow('cannot write')
+})
+test('an AI edit gets the whole resume, and an answer that was cut off is not used',async()=>{
+  const long='Ada Example\nEXPERIENCE\n'+'Built useful internal tools for teams.\n'.repeat(170)+'EDUCATION\nBTech',real=globalThis.fetch
+  let reason='stop',room=0
+  globalThis.fetch=async(_url,options)=>{
+    const body=JSON.parse(options.body)
+    room=body.max_tokens
+    return Response.json({choices:[{finish_reason:reason,message:{content:JSON.parse(body.messages[1].content).resume}}]})
+  }
+  try{
+    const profile={resume:long,history:'',education:'',skills:''}
+    expect((await suggestResumeEdits(profile,long,null,'Fix typos')).text).toBe(long)
+    expect(room).toBeGreaterThan(long.length/4)
+    reason='length'
+    await expect(suggestResumeEdits(profile,long,null,'Fix typos')).rejects.toThrow('complete answer')
+  }finally{globalThis.fetch=real}
+})
+test('a resume that is too long for an AI edit is refused, not shortened',async({request})=>{
+  const response=await request.post('/api/resume/suggest',{data:{text:'Built tools. '.repeat(900),request:'Fix typos'}})
+  expect(response.status()).toBe(400)
+  expect((await response.json()).error).toContain('too long')
 })

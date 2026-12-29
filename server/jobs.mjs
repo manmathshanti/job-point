@@ -27,8 +27,36 @@ export function strip(value=''){
 const words = value => normalize(value).match(/[a-z0-9+#.]+/g) || []
 // Listings use several names for the same skill.
 const skillVariants={LLM:/\b(?:llms?|large language models?)\b/i,RAG:/\b(?:rag|retrieval[ -]augmented(?:[ -]generation)?)\b/i,'Generative AI':/\bgen(?:erative)?[ -]?ai\b/i}
+// These skills are also everyday words, as in "go above and beyond", "the rest of
+// the team" and "react quickly". They count when they are written as a name, stand
+// in a list, or come with a word that belongs to the skill.
+const namedSkill=(name,{also,never}={})=>{
+  const word=name.toLowerCase(),start='(?:^|[.!?:;•*\\n]|[-–]\\s)\\s*'
+  const plain='(?:\\s+(?:'+(never||'')+'above|beyond|to|in|into|at|on|with|the|a|an|new|your|our|this|and\\s+(?:be|help|make|learn|grow))\\b)'
+  const patterns=[
+    // A capital says little at the start of a sentence.
+    new RegExp('(?<!'+start+')(?<![\\w+#-])'+name+'(?![\\w+#]|[- ][Tt]o\\b|-[Ll]ive\\b)'),
+    new RegExp('(?<='+start+')'+name+'(?![\\w+#]|-[Tt]o\\b|-[Ll]ive\\b|'+plain+')'),
+    new RegExp('(?:^|[,;|/•(])\\s*'+word+'\\s*(?=[,;|/)]|$)','im'),
+    ...(also?[also]:[])
+  ]
+  return {test:text=>patterns.some(pattern=>pattern.test(text))}
+}
+Object.assign(skillVariants,{
+  Go:namedSkill('Go',{never:'live|through|ahead|back|further|for|',also:/\bgolang\b|\bgo (?:developer|engineer|programmer|programming|language|microservices?)s?\b/i}),
+  REST:namedSkill('REST',{also:/\brestful\b|\brest[ -]?(?:apis?|services?|endpoints?|web services?)\b/i}),
+  Excel:namedSkill('Excel',{also:/\b(?:ms|microsoft|advanced) excel\b|\bexcel (?:sheets?|spreadsheets?|macros?|formulas?|skills?|vba)\b/i}),
+  Spark:namedSkill('Spark',{also:/\bapache spark\b|\bspark (?:sql|streaming|jobs?|clusters?|mllib)\b/i}),
+  React:namedSkill('React',{never:'quickly|fast|',also:/\breact(?:\.?js| native| hooks?| developers?| engineers?| components?| apps?| applications?| front-?end)\b/i}),
+  Swift:namedSkill('Swift',{also:/\bswift(?:ui| developers?| engineers?)\b/i}),
+  Flutter:namedSkill('Flutter',{also:/\bflutter (?:developers?|engineers?|apps?|sdk)\b/i}),
+  Rust:namedSkill('Rust',{also:/\brust (?:developers?|engineers?|programming)\b/i}),
+  Whisper:namedSkill('Whisper',{also:/\b(?:openai|faster)[ -]whisper\b/i})
+})
+const variantOf=new Map(Object.entries(skillVariants).map(([name,pattern])=>[name.toLowerCase(),pattern]))
 export function hasTerm(text, term) {
-  if(skillVariants[term])return skillVariants[term].test(text)
+  const variant=variantOf.get(String(term).toLowerCase())
+  if(variant)return variant.test(String(text??''))
   const pattern = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp('(^|[^a-z0-9+#])'+pattern+'(?![a-z0-9+#])','i').test(text)
 }

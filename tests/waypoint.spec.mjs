@@ -130,3 +130,23 @@ test('browser helper captures public job metadata and fills only empty approved 
   await expect(page.getByLabel('Notice period')).toHaveValue('30 days')
   await expect(page.getByLabel('Work authorization')).toHaveValue('')
 })
+test('a question about sponsorship is never answered with your right to work',async({request})=>{
+  const {profile}=await (await request.get('/api/workspace')).json()
+  await request.patch('/api/profile',{data:{workAuthorization:'Yes, authorized to work in India'}})
+  try{
+    const job=await (await request.post('/api/jobs',{data:{title:'Sponsor Question Engineer',company:'Sponsor Example',location:'Pune',url:'https://careers.example.com/sponsor-1'}})).json()
+    const [app]=await (await request.post('/api/applications',{data:{jobId:job.id}})).json()
+    const ask=async label=>(await request.post('/api/applications/'+app.id+'/questions',{data:{label}})).json()
+    for(const label of ['Do you require visa sponsorship?','Do you have work authorization without sponsorship?'])expect(await ask(label),label).toMatchObject({value:'',origin:'Needs input'})
+    expect(await ask('What is your work authorization?')).toMatchObject({value:'Yes, authorized to work in India',origin:'Profile'})
+  }finally{await request.patch('/api/profile',{data:{workAuthorization:profile.workAuthorization||''}})}
+})
+test('another website cannot show Waypoint in a frame',async({page,request})=>{
+  const headers=(await request.get('/')).headers()
+  expect(headers).toMatchObject({'x-frame-options':'DENY','content-security-policy':"frame-ancestors 'none'"})
+  const address=new URL((await request.get('/api/health')).url()).origin
+  await page.route('https://other.example/',route=>route.fulfill({contentType:'text/html',body:'<iframe src="'+address+'/"></iframe>'}))
+  await page.goto('https://other.example/')
+  await page.waitForTimeout(1500)
+  expect(await page.frames()[1].locator('#root').count().catch(()=>0)).toBe(0)
+})

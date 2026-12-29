@@ -78,6 +78,13 @@ test('common names for the same skill are recognized',()=>{
   expect(getSkills('Large Language Models, GenAI, retrieval augmented generation')).toEqual(expect.arrayContaining(['LLM','Generative AI','RAG']))
   expect(match(job('AI Engineer','1-3 years'),profile).missing).toEqual([])
 })
+test('everyday words are not skills, and the skills with those names still are',()=>{
+  for(const text of ['You will go above and beyond, excel in a fast-paced team, spark new ideas and work with the rest of the company.','Go above and beyond. Excel in your role. React quickly to incidents.','Own our Go-to-market plan and go live on time.','We react to feedback and rest on weekends.','• Go beyond the brief\n• Excel at writing'])
+    expect(getSkills(text),text).toEqual([])
+  const found=[['Experience with Go, REST and Excel.',['Go','REST','Excel']],['python, go, react, spark',['Python','Go','React','Spark']],['Go developer who builds RESTful services',['Go','REST']],['Golang and rest apis',['Go','REST','REST APIs']],
+    ['Strong MS excel and Apache spark',['Excel','Spark']],['Built apps in React and react native',['React']],['Skills:\nGo\nExcel\nReact.js',['Go','Excel','React']],['Services in Go and Java',['Go','Java']]]
+  for(const [text,skills] of found)expect(getSkills(text).sort(),text).toEqual([...skills].sort())
+})
 test('card facts run together are not shown as a description',()=>{
   const job={id:'1',title:'AI Engineer',company:'Example',location:'Remote',years:'1-4 Yrs',salary:'Not disclosed',source:'Naukri',skills:[],posted:'',description:'1-4 YrsNot disclosedRemote'}
   const [facts,real]=viewJobs({profile:{title:'AI Engineer'},jobs:[job,{...job,id:'2',description:'1-4 Yrs Remote. Build retrieval systems.'}]})

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { read, change, now, notify, stages, originalPdf, savedBody, saveOriginalPdf, storageUsage } from './store.mjs'
 import { chooseUsRemote, dropJobs, keepChoices, refresh, tidyJobs, viewJobs, importJob, importJobBatch, publicUrl } from './jobs.mjs'
-import { audit, extractResume, modelStatus, tailor, resumePdf, suggestResumeEdits } from './resume.mjs'
+import { audit, extractResume, longestEdit, modelStatus, tailor, resumePdf, suggestResumeEdits } from './resume.mjs'
 import { queue, prepare, question, greenhouseEnabled, greenhouseSubmit, exampleResume } from './applications.mjs'
 import { addressOk, emailConfigured, inboxConfigured, waConfigured, ingest, pullInbox, messageDraft, sendSequence, sendWhatsApp, replySuggestions, playbooks, tones } from './comms.mjs'
 import { recipes, runFlow, stepKinds } from './workflows.mjs'
@@ -46,10 +46,12 @@ app.set('trust proxy','loopback')
 app.use((req,res,next)=>{
   res.set('Referrer-Policy','no-referrer')
   res.set('X-Content-Type-Options','nosniff')
+  // Another website must not show Waypoint in a hidden frame and catch clicks.
+  res.set('X-Frame-Options','DENY')
+  res.set('Content-Security-Policy',"frame-ancestors 'none'")
   if(cloudMode)return cloudAccess(req,res,next)
   if(!['127.0.0.1','localhost','[::1]'].some(host=>req.get('host')===host || req.get('host')===host+':'+port)) return res.sendStatus(403)
   const origin=req.get('origin')
-  if(req.path==='/hosted')res.set('X-Frame-Options','DENY')
   if(hostedAccess(req,res,next))return
   const chromeRequest=chromeRoutes.includes(req.path)&&req.method==='POST'&&/^chrome-extension:\/\/[a-p]{32}$/.test(origin||'')
   if(origin && !chromeRequest && !['http://localhost:'+port,'http://127.0.0.1:'+port,'http://[::1]:'+port].includes(origin)) return res.sendStatus(403)
@@ -327,8 +329,9 @@ route('get','/profile/resume/pdf',(_req,res)=>{
 route('post','/resume/audit',({body})=>audit(str(body.text,36000),{ description:body.jobId?find(read().jobs,body.jobId).description||'':str(body.description,14000),skills:[] }))
 route('post','/resume/suggest',({body})=>{
   const state=read()
-  const text=str(body.text,10000),request=str(body.request,800)
+  const text=str(body.text,36000),request=str(body.request,800)
   assert(text && request,'Enter a resume and the change you want to review.')
+  assert(text.length<=longestEdit,'This resume is too long for an AI edit. Shorten it to '+longestEdit.toLocaleString('en-US')+' characters, or change it by hand.')
   return suggestResumeEdits(state.profile,text,state.jobs.find(j=>j.id===body.jobId),request)
 })
 route('post','/resumes/tailor',async({body})=>{
@@ -351,10 +354,12 @@ route('patch','/resumes/:id',({params,body})=>change(s=>{
 }))
 route('get','/resumes/:id/pdf',({params},res)=>{
   const version=find(read().resumes,params.id)
-  res.type('application/pdf').attachment('Waypoint-resume.pdf')
   const bytes=originalPdf(version.fileHash)
+  // This can fail, so make the file before saying that it is one.
+  const made=bytes?null:resumePdf(version.text)
+  res.type('application/pdf').attachment('Waypoint-resume.pdf')
   if(bytes)return res.send(Buffer.from(bytes))
-  resumePdf(version.text).pipe(res)
+  made.pipe(res)
 })
 route('post','/applications',({body})=>{
   const ids=Array.isArray(body.jobIds)?body.jobIds.slice(0,20):[body.jobId]

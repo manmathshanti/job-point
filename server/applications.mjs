@@ -55,7 +55,9 @@ export function question(id,body) {
     if(!label) throw Error('Enter a screening question.')
     const lookup=label.toLowerCase()
     const p=state.profile
-    const fromProfile=[[/notice|start date/,p.notice],[/sponsor|work authori[sz]/,p.workAuthorization],[/^(?:how many )?(?:total )?years of (?:(?:total|work|professional) )*experience(?: do you have)?\W*$/,p.experience],[/expected (?:ctc|salary|compensation)/,p.salary?p.salary+' LPA':''],[/current location|city we can find you/,p.city]].find(([pattern,value])=>value && pattern.test(lookup))
+    // The right to work in one country does not say whether you need a sponsor, so
+    // a question about sponsorship is always left to you.
+    const fromProfile=[[/notice|start date/,p.notice],[/^(?!.*sponsor).*work authori[sz]/,p.workAuthorization],[/^(?:how many )?(?:total )?years of (?:(?:total|work|professional) )*experience(?: do you have)?\W*$/,p.experience],[/expected (?:ctc|salary|compensation)/,p.salary?p.salary+' LPA':''],[/current location|city we can find you/,p.city]].find(([pattern,value])=>value && pattern.test(lookup))
     const value=body.value?.trim() || q?.value || state.answers[lookup] || fromProfile?.[1] || ''
     const origin=body.value?.trim() ? 'You' : q?.origin || (state.answers[lookup]?'Remembered':fromProfile?'Profile':'Needs input')
     // Keep the choices and limits that the board gave for this question.
