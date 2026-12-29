@@ -11,7 +11,7 @@ test('a newer version in the folder starts by itself, but never during an applic
   test.setTimeout(120000)
   let opened=0
   const {open,evaluate,close,extension}=await openPlainHelper(({hostname,pathname})=>{
-    if(hostname==='localhost'){if(pathname==='/')opened++;return '<h1>Waypoint</h1>'}
+    if(hostname==='localhost'){if(pathname==='/')opened++;return '<h1>Job Point</h1>'}
     // This posting never finishes, so the application stays in progress.
     if(hostname==='www.hirist.com')return null
   })

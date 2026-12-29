@@ -86,7 +86,7 @@ test('Check on the board settles an unconfirmed application without applying',as
   await page.goto('/applications?id='+first.appId)
   await page.evaluate(()=>{window.oldHelper=true})
   await page.getByRole('button',{name:'Check on Naukri'}).click()
-  await expect(page.getByText('Update Waypoint Helper to '+helperVersion)).toBeVisible()
+  await expect(page.getByText('Update Job Point Helper to '+helperVersion)).toBeVisible()
   expect(await page.evaluate(()=>window.sent.includes('CHECK_APPLICATION'))).toBe(false)
   await page.evaluate(()=>{window.oldHelper=false})
   await page.getByRole('button',{name:'Check on Naukri'}).click()

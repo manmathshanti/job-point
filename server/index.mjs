@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { read, change, now, notify, stages, originalPdf, savedBody, saveOriginalPdf, storageUsage } from './store.mjs'
-import { chooseUsRemote, dropJobs, keepChoices, refresh, tidyJobs, viewJobs, importJob, importJobBatch, publicUrl } from './jobs.mjs'
+import { chooseUsRemote, chooseGulfRemote, dropJobs, keepChoices, refresh, tidyJobs, viewJobs, importJob, importJobBatch, publicUrl } from './jobs.mjs'
 import { audit, extractResume, longestEdit, modelStatus, tailor, resumePdf, suggestResumeEdits } from './resume.mjs'
 import { queue, prepare, question, greenhouseEnabled, greenhouseSubmit, exampleResume } from './applications.mjs'
 import { addressOk, emailConfigured, inboxConfigured, waConfigured, ingest, pullInbox, messageDraft, sendSequence, sendWhatsApp, replySuggestions, playbooks, tones } from './comms.mjs'
@@ -24,9 +24,11 @@ import { discoverAddress, emailEnrichmentReady, updateAddress, verifyContact } f
 import { actionCode, whatsappInboundReady, startWhatsAppReceiver, sendActivity } from './whatsapp-actions.mjs'
 import { hostedAccess, hostedLink, pairHosted } from './hosted.mjs'
 import { helperVersion } from '../shared/helper-version.mjs'
+import { autoLimits, autoMinimums, autoPlan, autoSettings } from '../shared/auto-apply.mjs'
 import { chromeRoutes, cloudAccess, cloudLogin, cloudMode, cloudSession, googleNonce, spendNonce } from './cloud.mjs'
 import { googlePerson } from './google-sign-in.mjs'
 import { openBoards } from '../shared/open-boards.mjs'
+import { workdaySlug } from './workday.mjs'
 import { dismissVisits, markApplied, openedEmployerSite } from './apply/applied.mjs'
 import { remoteBrowserFrame, remoteBrowserInput } from './cloud-browser.mjs'
 import { neededModel, withVisitorModel } from './visitor-model.mjs'
@@ -46,7 +48,7 @@ app.set('trust proxy','loopback')
 app.use((req,res,next)=>{
   res.set('Referrer-Policy','no-referrer')
   res.set('X-Content-Type-Options','nosniff')
-  // Another website must not show Waypoint in a hidden frame and catch clicks.
+  // Another website must not show Job Point in a hidden frame and catch clicks.
   res.set('X-Frame-Options','DENY')
   res.set('Content-Security-Policy',"frame-ancestors 'none'")
   if(cloudMode)return cloudAccess(req,res,next)
@@ -84,8 +86,8 @@ const route=(method,path,action)=>app[method]('/api'+path,async(req,res,next)=>{
     const name=method+' '+path
     const who=!cloudMode?owner:openRoutes.has(name)?'':chromeRoutes.includes('/api'+path)&&!req.person?personOfHelper(req.body):req.person
     if(who&&who!==owner){
-      if(!stillHere(who))return res.status(401).json({error:'This Waypoint account was deleted. Sign in to start again.'})
-      if(!guestRoutes.has(name))return res.status(403).json({error:'Only the owner of this Waypoint can use this.'})
+      if(!stillHere(who))return res.status(401).json({error:'This Job Point account was deleted. Sign in to start again.'})
+      if(!guestRoutes.has(name))return res.status(403).json({error:'Only the owner of this Job Point can use this.'})
       if(!allow('all|'+who,300,60000)||hourlyLimit[name]&&!allow(name+'|'+who,hourlyLimit[name],3600000))return tooMany(res)
     }
     // Without a person, as before signing in, reading any workspace fails.
@@ -165,15 +167,15 @@ route('get','/workspace',({query},res)=>{
 route('post','/cloud/login',({body})=>cloudLogin(str(body.key,128)))
 // Sign-in with Google. The owner links their own Google account once, while
 // signed in with the access key. Other accounts get a workspace of their own,
-// if the owner opened Waypoint to other people.
+// if the owner opened Job Point to other people.
 const fromGoogle=async(body,clientId)=>{
-  assert(cloudMode,'Google sign-in is for the online Waypoint.')
+  assert(cloudMode,'Google sign-in is for the online Job Point.')
   const person=await googlePerson(str(body.idToken,6000),clientId)
   assert(spendNonce(person.nonce),'This sign-in took too long. Try again.')
   return person
 }
 route('get','/cloud/google',()=>{
-  assert(cloudMode,'Google sign-in is for the online Waypoint.')
+  assert(cloudMode,'Google sign-in is for the online Job Point.')
   const {google,open,contact}=house()
   return {clientId:google?.clientId||'',nonce:googleNonce(),open,contact:open?contact:''}
 })
@@ -193,7 +195,7 @@ route('post','/cloud/google/link',async({body})=>{
   })
 })
 route('delete','/cloud/google/link',()=>change(state=>{
-  assert(!state.people?.open,'Other people sign in with this too. Close Waypoint to new people first.')
+  assert(!state.people?.open,'Other people sign in with this too. Close Job Point to new people first.')
   delete state.google
   return {ok:true}
 }))
@@ -248,7 +250,7 @@ route('post','/refresh',async({body})=>{
 route('post','/sources',({body})=>{
   assert(isOwner()||read().sources.length<120,'Your list of job pages is full. Switch some off first.')
   if(body.type==='Feed'){
-    assert(isOwner(),'Choose Greenhouse, Ashby, Lever or Workable.')
+    assert(isOwner(),'Choose Greenhouse, Ashby, Lever, Workable or Workday.')
     const company=str(body.company,100)
     assert(company,'Enter a company or feed name.')
     const url=jobFeedUrl(body.url).href
@@ -259,12 +261,13 @@ route('post','/sources',({body})=>{
       return source
     })
   }
-  assert(['Greenhouse','Ashby','Lever','Workable'].includes(body.type),'Choose Greenhouse, Ashby, Lever, Workable, or a published feed.')
-  const slug=str(body.slug,80).toLowerCase(),company=str(body.company,100)
-  assert(/^[a-z0-9_-]+$/.test(slug) && company,'Enter the company and board slug.')
+  assert(['Greenhouse','Ashby','Lever','Workable','Workday'].includes(body.type),'Choose Greenhouse, Ashby, Lever, Workable, Workday, or a published feed.')
+  const workday=body.type==='Workday',company=str(body.company,100),slug=workday?workdaySlug(str(body.slug,300)):str(body.slug,80).toLowerCase()
+  if(workday)assert(slug && company,'Enter the company and the address of its Workday career page, such as https://company.wd5.myworkdayjobs.com/Careers.')
+  else assert(/^[a-z0-9_-]+$/.test(slug) && company,'Enter the company and board slug.')
   return change(s=>{
     const id=body.type.toLowerCase()+':'+slug
-    const source={id,slug,company,type:body.type,enabled:true}
+    const source={id,slug,company,type:body.type,enabled:true,...(workday?{focused:true}:{})}
     s.sources=[...s.sources.filter(v=>v.id!==id),source]
     return source
   })
@@ -357,7 +360,7 @@ route('get','/resumes/:id/pdf',({params},res)=>{
   const bytes=originalPdf(version.fileHash)
   // This can fail, so make the file before saying that it is one.
   const made=bytes?null:resumePdf(version.text)
-  res.type('application/pdf').attachment('Waypoint-resume.pdf')
+  res.type('application/pdf').attachment('Job-Point-resume.pdf')
   if(bytes)return res.send(Buffer.from(bytes))
   made.pipe(res)
 })
@@ -369,9 +372,15 @@ route('post','/applications',({body})=>{
 })
 route('post','/applications/start',({body})=>{
   assert(body.approved===true,'Choose Apply for me to approve this application.')
-  return startJobApplication(str(body.jobId,150),{helper:body.helper===true,protocol:body.protocol})
+  const jobId=str(body.jobId,150),auto=body.auto===true
+  if(auto){
+    const state=read(),plan=autoPlan({...state,jobs:workspaceJobs(state).jobs})
+    assert(plan.on,'Auto-apply is off.')
+    assert(plan.jobs.some(job=>job.id===jobId)&&plan.at<=Date.now(),'Auto-apply may not apply to this job now.')
+  }
+  return startJobApplication(jobId,{helper:body.helper===true,protocol:body.protocol,auto})
 })
-// You applied somewhere else, or opened an employer's website from Waypoint.
+// You applied somewhere else, or opened an employer's website from Job Point.
 route('post','/applications/opened',({body})=>openedEmployerSite(str(body.jobId,150)))
 route('post','/applications/applied',({body})=>{
   const job=body.job&&typeof body.job==='object'?{...body.job,title:str(body.job.title,180),company:str(body.job.company,130),location:str(body.job.location,130)}:null
@@ -543,6 +552,12 @@ route('patch','/settings',({body})=>change(s=>{
   if(typeof body.usRemote==='boolean'){
     chooseUsRemote(s,body.usRemote)
   }
+  if(typeof body.gulfRemote==='boolean')chooseGulfRemote(s,body.gulfRemote)
+  if(body.autoApply&&typeof body.autoApply==='object'){
+    const {on,limit,minimum,approved}=body.autoApply,old=autoSettings(s.settings)
+    assert(on!==true||old.on||approved===true,'Approve automatic applications before you turn them on.')
+    s.settings.autoApply={on:typeof on==='boolean'?on:old.on,limit:autoLimits.includes(limit)?limit:old.limit,minimum:autoMinimums.includes(minimum)?minimum:old.minimum}
+  }
   for(const field of ['hourlyLists','digest','whatsapp','whatsappActivity']) if(typeof body[field]==='boolean') s.settings[field]=body[field]
   return s.settings
 }))
@@ -573,18 +588,18 @@ route('post','/invites',({body})=>change(s=>{
 }))
 route('get','/checkout',()=>({url:publicUrl(env.WAYPOINT_CHECKOUT_URL || '')}))
 route('get','/storage',()=>storageUsage())
-route('get','/export',(_req,res)=>{const {masterPdf,chromeProfileTokens,google,people,...state}=read();res.attachment('waypoint-workspace.json').json({...state,masterPdf:masterPdf?{name:masterPdf.name}:null})})
+route('get','/export',(_req,res)=>{const {masterPdf,chromeProfileTokens,google,people,...state}=read();res.attachment('job-point-workspace.json').json({...state,masterPdf:masterPdf?{name:masterPdf.name}:null})})
 
 function digestText(channel) {
   const s=read()
   const jobs=viewJobs(s).filter(j=>!j.sample && !j.archived && withinWindow(j) && !s.hidden.includes(j.id) && !s.applications.some(a=>a.jobId===j.id)).sort((a,b)=>b.match.score-a.match.score).slice(0,3)
-  return 'Waypoint · Your job search update\n'+(jobs.length?jobs.map(j=>j.title+' · '+j.company+' · '+j.match.score+'% match\n'+j.url+(channel==='whatsapp' && whatsappInboundReady()?'\nReply QUEUE '+actionCode('QUEUE',j.id):'')).join('\n\n'):'No new live matches in your feed today.')
+  return 'Job Point · Your job search update\n'+(jobs.length?jobs.map(j=>j.title+' · '+j.company+' · '+j.match.score+'% match\n'+j.url+(channel==='whatsapp' && whatsappInboundReady()?'\nReply QUEUE '+actionCode('QUEUE',j.id):'')).join('\n\n'):'No new live matches in your feed today.')
 }
 async function deliverDigest(channel) {
   const text=digestText(channel)
   if(channel==='whatsapp') return sendWhatsApp(text,env.WHATSAPP_DIGEST_TEMPLATE || '')
   const {outbound}=await import('./comms.mjs')
-  return outbound({to:env.DIGEST_TO,subject:'Waypoint · Your top matches',text})
+  return outbound({to:env.DIGEST_TO,subject:'Job Point · Your top matches',text})
 }
 let working=false
 let lastMail=0
@@ -629,8 +644,8 @@ if(process.argv.includes('--dev')){
   app.get(/.*/,(req,res)=>res.sendFile(resolve('dist/index.html')))
 }
 const listener=app.listen(port,cloudMode?(env.WAYPOINT_BIND||'127.0.0.1'):'127.0.0.1',error=>{
-  if(error){console.error('Waypoint could not start:',error.message);process.exitCode=1;return}
-  console.log(cloudMode?'Waypoint cloud engine is running.':'Waypoint is running at http://'+(localHelper?'localhost':'127.0.0.1')+':'+port)
+  if(error){console.error('Job Point could not start:',error.message);process.exitCode=1;return}
+  console.log(cloudMode?'Job Point cloud engine is running.':'Job Point is running at http://'+(localHelper?'localhost':'127.0.0.1')+':'+port)
   asOwner(startWhatsAppReceiver)
 })
 // Old jobs also go when no list is read for a while.

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Building2, Check, Circle
 import { useBoardStatus } from './board-status'
 import { Source } from './board-mark'
 import { useGetJobs } from './get-jobs'
-import { boardNames, closeFit, companyPages, jobViews, newestFirst, openTab, shownViews, viewCounts } from './job-views'
+import { abroadOnly, boardNames, closeFit, companyPages, jobViews, newestFirst, openTab, shownViews, viewCounts } from './job-views'
 import { canAutoApply } from './helper'
 import { Basis, MoreSites } from './sources'
 import { ApplyOnSite } from './applied'
@@ -117,7 +117,7 @@ function ApplyAction({job,app,manualApply,pending,onClick,reload}){
 export function JobCard({job,reload,manualApply,select,save,saved,batch,toggle,checked,apply,pending,app,showUnlisted,inUs=false}){
   const fresh=!job.sample&&withinWindow(job,DAY)
   const {matched,permit}=job.match
-  const caution=permit?'Asks for the right to work in the US':job.reach==='us'&&!inUs?'Meant for people who live in the US':''
+  const caution=permit?job.reach==='gulf'?'Does not sponsor a work permit':'Asks for the right to work in the US':!inUs&&job.reach==='us'?'Meant for people who live in the US':!inUs&&job.reach==='gulf'?'Meant for people who live in the Gulf':''
   return <article className={'listing-card'+(checked?' chosen':'')}>
     <div className="listing-card-top"><Logo company={job.company} src={job.logo}/><div><strong>{job.company}</strong><small className={fresh?'fresh':''}>{postingLabel(job)}</small></div>
       {batch?<input type="checkbox" checked={checked} onChange={toggle} aria-label={'Select '+job.title}/>:!job.sample&&<MatchDial score={job.match.score}/>}
@@ -183,7 +183,7 @@ function SimilarJobs({job,data,open}){
   const similar=useMemo(()=>{
     const hidden=new Set(data.hidden),applied=new Set(data.applications.map(app=>app.jobId)),mine=titleWords(job.title)
     if(!mine.size)return []
-    return data.jobs.filter(other=>other.id!==job.id&&!other.sample===!job.sample&&!other.archived&&other.match.relevant!==false&&(other.reach==='us')===(job.reach==='us')&&!hidden.has(other.id)&&!applied.has(other.id)&&!(other.company===job.company&&other.title===job.title))
+    return data.jobs.filter(other=>other.id!==job.id&&!other.sample===!job.sample&&!other.archived&&other.match.relevant!==false&&abroadOnly(other)===abroadOnly(job)&&(!abroadOnly(job)||other.reach===job.reach)&&!hidden.has(other.id)&&!applied.has(other.id)&&!(other.company===job.company&&other.title===job.title))
       .map(other=>{const words=titleWords(other.title);return {other,shared:[...words].filter(word=>mine.has(word)).length/Math.max(words.size,mine.size,1)}})
       .filter(item=>item.shared>=0.34).sort((a,b)=>b.shared-a.shared||b.other.match.score-a.other.match.score).slice(0,4).map(item=>item.other)
   },[job.id,data])
@@ -316,12 +316,13 @@ export function Discover(props){
   const cityOptions=['','Delhi NCR','Noida','Mumbai','Pune','Bengaluru','Hyderabad','Remote']
   const view=savedOnly?'saved':!liveFeed?'':reach||(profileMode?'you':'all')
   return <div className="jobs">
-    <header className="page-head"><div><h1>{title}</h1><p>{savedOnly?'Your shortlist, ready when you are.':!liveFeed?'Made-up jobs to try Waypoint with.':<>Collected from {working} job {working===1?'board':'boards'} and employer sites{data.lastSync?.date&&', checked '+age(data.lastSync.date).toLowerCase()}.</>}</p></div>
+    <header className="page-head"><div><h1>{title}</h1><p>{savedOnly?'Your shortlist, ready when you are.':!liveFeed?'Made-up jobs to try Job Point with.':<>Collected from {working} job {working===1?'board':'boards'} and employer sites{data.lastSync?.date&&', checked '+age(data.lastSync.date).toLowerCase()}.</>}</p></div>
       <div className="head-actions">{!savedOnly&&<Button icon={RefreshCw} onClick={getJobs} loading={!!step}>{step||'Get new jobs'}</Button>}<Button icon={Plus} onClick={()=>show('job')}>Add a job</Button></div></header>
     {report}
     <Tabs label="Job views" className="job-tabs" value={view} onChange={id=>id==='saved'?go('saved'):open(id==='all'?{role:'all',age:'8d'}:openTab(id))} options={[...shownViews(data).filter(id=>id!=='you'||personalized||profileMode).map(id=>[id,jobViews[id].name,counts[id]]),['all','All jobs'],['saved','Saved',data.saved.length]]}/>
     {['you','world','freelance'].includes(view)&&<Basis profile={data.profile} go={go}/>}
     {view==='us'&&<Notice tone="warn" icon={Globe2} title="Ask before you apply">Most of these employers want somebody who lives in the US. Ask if they hire from India, and which hours you would work.</Notice>}
+    {view==='gulf'&&<Notice tone="warn" icon={Globe2} title="Ask before you apply">Most of these employers want somebody who lives in the Gulf. Ask if they hire from India, or if they sponsor a visa.</Notice>}
     <section className="job-search" role="search" aria-label="Search jobs">
       <label><Search size={20}/><input aria-label="Filter jobs" placeholder="Role, skill or company" value={search} onChange={e=>{setSearch(e.target.value);setLimit(12)}}/>{search&&<IconButton icon={X} label="Clear search" onClick={()=>setSearch('')}/>}</label>
       <label className="job-search-city"><MapPin size={20}/><select aria-label="City" value={city} onChange={e=>update({city:e.target.value})}><option value="">Any city</option>{[...new Set([...cities,...(city?[city]:[])])].map(name=><option key={name}>{name}</option>)}</select></label>
@@ -330,7 +331,7 @@ export function Discover(props){
     {!savedOnly&&liveFeed&&<div className="quick" role="group" aria-label="Quick filters">
       <button type="button" aria-pressed={freshMode} onClick={()=>setFresh(!freshMode)}><Clock3 size={17}/>New today <b>{amount(freshCount)}</b></button>
       {(!reach||strongCount>0||query.strong)&&<button type="button" aria-pressed={!!query.strong} onClick={()=>update({strong:query.strong?'':'1'})}><Sparkles size={17}/>Strong matches <b>{amount(strongCount)}</b></button>}
-      {(!reach||autoCount>0||query.auto)&&<button type="button" aria-pressed={!!query.auto} onClick={()=>update({auto:query.auto?'':'1'})}><Send size={17}/>Waypoint can apply <b>{amount(autoCount)}</b></button>}
+      {(!reach||autoCount>0||query.auto)&&<button type="button" aria-pressed={!!query.auto} onClick={()=>update({auto:query.auto?'':'1'})}><Send size={17}/>Job Point can apply <b>{amount(autoCount)}</b></button>}
     </div>}
     <div className="results-bar">
       <p role="note"><strong>{amount(visible.length)} {visible.length===1?'job':'jobs'}</strong></p>
@@ -339,11 +340,11 @@ export function Discover(props){
         <label className="sort"><span>Sort</span><select aria-label="Sort jobs" value={sort} onChange={e=>setFilter({...filter,sort:e.target.value})}><option value="date">Newest first</option><option value="score">Best match first</option></select></label></div>
     </div>
     {unlisted.length>0&&<div className="experience-coverage"><span>{inExperience.length} {inExperience.length===1?'job matches':'jobs match'} this experience. {unlisted.length} {unlisted.length===1?'does':'do'} not say.</span><button type="button" className="text-button" aria-pressed={includeUnlisted} onClick={()=>update({unlisted:includeUnlisted?'':'1'})}>{includeUnlisted?'Hide them':'Show them too'}</button></div>}
-    {visible.length?<div className="listing-grid">{visible.slice(0,limit).map((job,index)=><React.Fragment key={job.id}>{index>0&&index===further&&<header className="listing-divide"><h2>Less close to your profile</h2><p>These ask for more experience or for other skills.</p></header>}<JobCard reload={props.reload} job={job} manualApply={needsManualApply(job)} select={()=>update({job:job.id})} save={()=>run('save','/jobs/'+job.id+'/save','POST',{},r=>r.active?'Job saved':'Removed from saved jobs')} saved={data.saved.includes(job.id)} batch={batch} toggle={()=>toggle(job.id)} checked={selected.includes(job.id)} apply={()=>apply(job)} pending={pending} app={appByJob.get(job.id)} showUnlisted={includeUnlisted} inUs={reach==='us'}/></React.Fragment>)}</div>:
-      liveFeed&&!savedOnly&&!data.jobs.some(job=>!job.sample&&!job.archived)?<div className="card"><Empty icon={Search} title="No jobs here yet"><p>Connect a job board and Waypoint adds its new jobs every hour.</p><Button tone="primary" onClick={()=>go('connect')}>Connect job boards</Button></Empty></div>:
+    {visible.length?<div className="listing-grid">{visible.slice(0,limit).map((job,index)=><React.Fragment key={job.id}>{index>0&&index===further&&<header className="listing-divide"><h2>Less close to your profile</h2><p>These ask for more experience or for other skills.</p></header>}<JobCard reload={props.reload} job={job} manualApply={needsManualApply(job)} select={()=>update({job:job.id})} save={()=>run('save','/jobs/'+job.id+'/save','POST',{},r=>r.active?'Job saved':'Removed from saved jobs')} saved={data.saved.includes(job.id)} batch={batch} toggle={()=>toggle(job.id)} checked={selected.includes(job.id)} apply={()=>apply(job)} pending={pending} app={appByJob.get(job.id)} showUnlisted={includeUnlisted} inUs={reach==='us'||reach==='gulf'}/></React.Fragment>)}</div>:
+      liveFeed&&!savedOnly&&!data.jobs.some(job=>!job.sample&&!job.archived)?<div className="card"><Empty icon={Search} title="No jobs here yet"><p>Connect a job board and Job Point adds its new jobs every hour.</p><Button tone="primary" onClick={()=>go('connect')}>Connect job boards</Button></Empty></div>:
       <div className="card"><Empty icon={savedOnly?Bookmark:Search} title={savedOnly?'No saved jobs yet':'No jobs match these filters'}><p>{savedOnly?'Tap the bookmark on any job to keep it here.':'Try another city, or clear the filters to see everything.'}</p>{savedOnly?<Button tone="primary" onClick={()=>go('discover')}>Find jobs</Button>:<Button tone="primary" onClick={clear}>Clear filters</Button>}</Empty></div>}
     {visible.length>limit&&<div className="more-results"><Button onClick={()=>setLimit(n=>n+12)}>Show more jobs</Button><small>{limit} of {amount(visible.length)}</small></div>}
-    {['world','us','freelance'].includes(view)&&<MoreSites profile={data.profile} group={view==='freelance'?'freelance':'us'}/>}
+    {['world','us','gulf','freelance'].includes(view)&&<MoreSites profile={data.profile} group={view==='world'?'us':view}/>}
     {batch&&<div className="batch-bar" role="region" aria-label="Selected jobs"><span><strong>{selectedJobs.length} selected</strong>{selectedJobs.length>0&&!supported&&<small>To apply together, pick up to 5 jobs that say “Apply for me”.</small>}</span><Button disabled={!selectedJobs.length||pending==='batch'} onClick={()=>queueBatch(false)}>Add to applications</Button><Button tone="primary" icon={Send} disabled={!supported} onClick={()=>{setAutoConfirmed(false);setBatchReview(selectedJobs)}}>Apply for me</Button></div>}
     {batchReview&&<ApproveJobs jobs={batchReview} applying={applying} approved={autoConfirmed} setApproved={setAutoConfirmed} close={()=>{if(!applying)setBatchReview(null)}} send={()=>queueBatch(true)}/>}
     {autoResult&&<ApplyResults data={data} results={autoResult} close={()=>setAutoResult(null)} open={id=>{setAutoResult(null);go('applications',{id})}}/>}
@@ -367,7 +368,7 @@ export function Discover(props){
 // The same two dialogs serve the job list and the application queue.
 export function ApproveJobs({jobs,applying,approved,setApproved,close,send}){
   return <Modal title={'Apply to '+jobs.length+(jobs.length===1?' job?':' jobs?')} close={close} footer={<><Button disabled={!!applying} onClick={close}>Not now</Button><Button tone="primary" icon={Send} loading={!!applying} disabled={!approved} onClick={send}>Send {jobs.length===1?'application':'applications'}</Button></>}>
-    <p>Waypoint fills in each form with your saved resume and board profile, then sends it. It stops and asks you if a form needs an answer it does not have.</p>
+    <p>Job Point fills in each form with your saved resume and board profile, then sends it. It stops and asks you if a form needs an answer it does not have.</p>
     <ul className="batch-review-list">{jobs.map(job=><li key={job.id}><Logo company={job.company}/><div><strong>{job.title}</strong><small>{job.company} · {job.browserApply}</small></div><Match job={job}/></li>)}</ul>
     <label className="check"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> Yes, apply to {jobs.length===1?'this job':'these jobs'} for me</label>
   </Modal>

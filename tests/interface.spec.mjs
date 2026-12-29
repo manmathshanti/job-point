@@ -101,7 +101,7 @@ test('untidy board data and older checks still read correctly',async({page})=>{
     const app=(id,portal,text)=>({id:'app-'+id,jobId:id,status:'Needs input',portal,questions:[],events:text?[{text}]:[]})
     const data=tidy({profile:{name:'Ada Example',email:'ada@example.test'},cloud:false,inbox:[],boards:[{id:'foundit',name:'Foundit',status:'connected',connectionMode:'chrome-profile'}],
       jobs:[job('site','Foundit'),job('form','Ashby'),job('mail','Foundit','jobs-123@example.test')],
-      applications:[app('site',{state:'Apply on job board',message:'Waypoint Helper will apply from your signed-in Chrome profile.'},'Foundit · Checked the posting. This employer takes applications on its own website.'),
+      applications:[app('site',{state:'Apply on job board',message:'Job Point Helper will apply from your signed-in Chrome profile.'},'Foundit · Checked the posting. This employer takes applications on its own website.'),
         app('form',{state:'Needs input',message:'Save your name and email in your profile to continue this application.'})]})
     const board={helper:{installed:true,protocol:2,links:{foundit:true}},isConnected:()=>true}
     const [site,form]=data.applications

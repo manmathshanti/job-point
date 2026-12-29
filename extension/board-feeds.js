@@ -43,7 +43,7 @@ const isAi=term=>/(?:^|-)(?:ai|machine-learning|llm|ml|aiml)(?:-|$)/.test(term)
 // Ask each board for jobs at the saved level. Without this most results ask for
 // 6 to 20 years and crowd out the suitable ones. Part years round up, so 1.5
 // still finds "2-5 years". The highest minimum stays less than two years above
-// the saved level, which is where Waypoint stops calling a job a strong match.
+// the saved level, which is where Job Point stops calling a job a strong match.
 function levelQuery(id,years){
   const known=String(years??'').trim()!==''&&Number(years)>=0&&Number(years)<=50
   const level=known?Math.ceil(Number(years)):0

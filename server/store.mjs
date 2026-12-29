@@ -59,7 +59,7 @@ export function saveOriginalPdf(bytes){
   }else if(postgres)postgres.call('putPdf',[hash,bytes]);else putPdf.run(hash,bytes)
   return hash
 }
-export const gone='This Waypoint account was deleted.'
+export const gone='This Job Point account was deleted.'
 function savedText(){
   const id=person()
   let body=bodies.get(id)
@@ -103,8 +103,8 @@ const initial = () => ({
     { id:'greenhouse:stripe', type:'Greenhouse', slug:'stripe', company:'Stripe', enabled:true }
   ], settings:{ scope:'India', model:'', digest:false, hourlyLists:true, whatsapp:false }, lastSync:null
 })
-// Somebody new starts without examples and tells Waypoint what they look for.
-export const newcomer=email=>({...initial(),profile:{...demoProfile,email,title:'',city:'',roles:'',locations:'',skills:'',experience:'',country:'India'},jobs:[],sources:[...initial().sources,...newDefaultBoards],freshSources:5})
+// Somebody new starts without examples and tells Job Point what they look for.
+export const newcomer=email=>({...initial(),profile:{...demoProfile,email,title:'',city:'',roles:'',locations:'',skills:'',experience:'',country:'India'},jobs:[],sources:[...initial().sources,...newDefaultBoards],freshSources:6})
 asOwner(()=>{
 if (!stored()) {const state=localHelper?newcomer(''):initial();if(postgres)postgres.call('seedWorkspace',[JSON.stringify(state)]);else save(state);bodies.set(owner,JSON.stringify(state))}
 else if(read().schema===1) change(state=>{
@@ -112,10 +112,10 @@ else if(read().schema===1) change(state=>{
   const starter=initial().sources
   state.sources=[...state.sources.filter(s=>!['ashby:postman','ashby:ramp'].includes(s.id)),...starter.filter(s=>!state.sources.some(v=>v.id===s.id))]
 })
-if(read().freshSources!==5){
+if(read().freshSources!==6){
   change(state=>{
     state.sources=[...state.sources,...newDefaultBoards.filter(source=>!state.sources.some(saved=>saved.id===source.id))]
-    state.freshSources=5
+    state.freshSources=6
   })
 }
 if(!Object.hasOwn(read().profile,'country')) change(state=>{state.profile={...demoProfile,...state.profile}})
@@ -125,7 +125,7 @@ const mostText=6e6
 function save(state) {
   const body=JSON.stringify(state)
   if(!isOwner()){
-    if(body.length>mostText)throw Error('Your Waypoint is full. Delete some saved jobs, resumes or messages first.')
+    if(body.length>mostText)throw Error('Your Job Point is full. Delete some saved jobs, resumes or messages first.')
     if(!theirs.put.run(body,person()).changes)throw Error(gone)
   }else if(postgres)postgres.call('putWorkspace',[body]);else put.run(body)
   return body

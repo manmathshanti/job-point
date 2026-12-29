@@ -60,7 +60,7 @@ function sessionPerson(header){
   try {const {expires,person=owner}=JSON.parse(Buffer.from(payload,'base64url'));return expires>Date.now()&&typeof person==='string'?person:''}catch{return ''}
 }
 
-// Waypoint Helper uses these with the board's own connection token.
+// Job Point Helper uses these with the board's own connection token.
 export const chromeRoutes=['/api/chrome/import','/api/chrome/applied','/api/chrome/disconnect']
 export function cloudAccess(req,res,next){
   const host=req.get('host')
@@ -82,7 +82,7 @@ export function cloudAccess(req,res,next){
   if(!req.path.startsWith('/api/'))return res.sendStatus(404)
   if(req.path==='/api/cloud/login'&&req.method==='POST'||req.path==='/api/cloud/google'&&['GET','POST'].includes(req.method))return next()
   req.person=sessionPerson(req.get('authorization'))
-  if(!req.person&&!extensionRequest)return res.status(401).json({error:'Sign in to your private Waypoint workspace.'})
+  if(!req.person&&!extensionRequest)return res.status(401).json({error:'Sign in to your private Job Point workspace.'})
   if(req.path.startsWith('/api/hosted/')||req.path.startsWith('/api/chrome/')&&!chromeRoutes.includes(req.path))return res.sendStatus(404)
   return next()
 }

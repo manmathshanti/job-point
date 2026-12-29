@@ -1,6 +1,6 @@
 // The language model that Ollama runs on this computer. The Helper uses it for
-// the Waypoint website and for written answers in application forms, and the
-// local Waypoint server uses it too. Nothing sent to it leaves the computer.
+// the Job Point website and for written answers in application forms, and the
+// local Job Point server uses it too. Nothing sent to it leaves the computer.
 const ollama='http://127.0.0.1:11434'
 // Best first. Asked about a skill that the resume does not have, the 4B model
 // leaves the answer empty, while the 1.5B one claims the experience.

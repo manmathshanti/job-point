@@ -76,36 +76,36 @@ async function showState(){
   button.textContent=token?'Sync this tab':pairing?'Retry connection':'Connect this tab'
   button.disabled=false
   code.required=!token&&!pairing
-  code.placeholder=pairing?'Connection code ready':token?'Already connected':'Choose Connect in Waypoint Boards first'
+  code.placeholder=pairing?'Connection code ready':token?'Already connected':'Choose Connect in Job Point Boards first'
   code.value=pairing||''
   autoControls.hidden=!token
   autoEnabled=Boolean(stored[autoKey])
   auto.textContent=autoEnabled?'Turn off automatic sync':'Enable automatic sync'
   const last=stored['waypoint-last-'+current.id]
   if(last?.message)showMessage(last.message,last.error)
-  else if(pairing)showMessage('Connection is ready. Sign in to '+current.name+' here; Waypoint Helper will finish linking automatically. Reload this tab if it does not connect.')
+  else if(pairing)showMessage('Connection is ready. Sign in to '+current.name+' here; Job Point Helper will finish linking automatically. Reload this tab if it does not connect.')
   else if(token)showMessage('Connected to '+current.name+'. Sync this tab to import its open jobs.')
-  else showMessage('Open Waypoint Boards and choose Connect to start.')
+  else showMessage('Open Job Point Boards and choose Connect to start.')
 }
 
 async function syncCurrent(id){
   const latest=await boardTab()
-  if(!latest||latest.tab.id!==current?.tab.id||latest.id!==id)throw Error('Switch to the signed-in '+boards[id].name+' tab and reopen Waypoint Helper.')
+  if(!latest||latest.tab.id!==current?.tab.id||latest.id!==id)throw Error('Switch to the signed-in '+boards[id].name+' tab and reopen Job Point Helper.')
   const pairKey='waypoint-pair-'+id
   const key='waypoint-board-'+id
   const saved=await chrome.storage.local.get([key,pairKey])
   const token=saved[key]
   const pairing=(code.value||saved[pairKey]||'').replace(/\s+/g,'').toUpperCase()
-  if(!pairing&&!token)throw Error('Choose Connect in Waypoint Boards first. Waypoint will open '+boards[id].name+' in this same tab.')
-  if(pairing&&!/^[A-F0-9]{16}$/.test(pairing))throw Error('Enter the 16-character connection code from Waypoint Boards.')
+  if(!pairing&&!token)throw Error('Choose Connect in Job Point Boards first. Job Point will open '+boards[id].name+' in this same tab.')
+  if(pairing&&!/^[A-F0-9]{16}$/.test(pairing))throw Error('Enter the 16-character connection code from Job Point Boards.')
   const [result]=await chrome.scripting.executeScript({target:{tabId:latest.tab.id},func:readBoardPage,args:[latest.tab.url]})
   if(!result?.result)throw Error('Could not read this '+boards[id].name+' page. Reload it and try again.')
   const response=await fetch(engineUrl+'/api/chrome/import',{
     method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:AbortSignal.timeout(20000),
     body:JSON.stringify({url:latest.tab.url,code:pairing||'',token:pairing?'':token,snapshot:result.result})
   })
-  const outcome=await response.json().catch(()=>({error:'Waypoint returned an unreadable response ('+response.status+').'}))
-  if(!response.ok)throw Error(outcome.error||'Waypoint could not connect this tab ('+response.status+').')
+  const outcome=await response.json().catch(()=>({error:'Job Point returned an unreadable response ('+response.status+').'}))
+  if(!response.ok)throw Error(outcome.error||'Job Point could not connect this tab ('+response.status+').')
   if(outcome.token){
     await chrome.storage.local.set({[key]:outcome.token})
     await chrome.storage.local.remove(pairKey)
@@ -118,7 +118,7 @@ async function syncCurrent(id){
 
 async function connectBoard(id){
   const origins=['https://'+boards[id].host+'/*','https://www.'+boards[id].host+'/*']
-  showMessage('Allow Waypoint Helper to read this board’s visible job listings…')
+  showMessage('Allow Job Point Helper to read this board’s visible job listings…')
   // Request directly from this popup click so Chrome can grant the optional
   // permission. Once granted, the one-time pairing can finish on the board tab.
   const permissionRequest=chrome.permissions.request({origins})
@@ -132,7 +132,7 @@ async function connectBoard(id){
   if(currentTab?.id===id){
     const saved=await chrome.storage.local.get(['waypoint-board-'+id,'waypoint-pair-'+id])
     if(!saved['waypoint-board-'+id]&&!saved['waypoint-pair-'+id]){
-      showMessage('Opening Waypoint to prepare a secure connection…')
+      showMessage('Opening Job Point to prepare a secure connection…')
       await chrome.tabs.update(currentTab.tab.id,{url:appUrl+'?board='+encodeURIComponent(id)+'&start=1'})
       return
     }
@@ -143,8 +143,8 @@ async function connectBoard(id){
     return
   }
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
-  if(!tab?.id)throw Error('Open Waypoint in this Chrome profile to connect '+boards[id].name+'.')
-  showMessage('Opening Waypoint in this tab…')
+  if(!tab?.id)throw Error('Open Job Point in this Chrome profile to connect '+boards[id].name+'.')
+  showMessage('Opening Job Point in this tab…')
   await chrome.tabs.update(tab.id,{url:appUrl+'?board='+encodeURIComponent(id)+'&start=1'})
 }
 
@@ -157,11 +157,11 @@ document.querySelectorAll('.board-action').forEach(button=>button.addEventListen
     const saved=await chrome.storage.local.get(key)
     if(saved[key]){
       const origins=['https://'+boards[id].host+'/*','https://www.'+boards[id].host+'/*']
-      if(!await chrome.permissions.contains({origins})&&!await chrome.permissions.request({origins}))throw Error('Allow Waypoint Helper to read '+boards[id].name+' listings to sync it.')
+      if(!await chrome.permissions.contains({origins})&&!await chrome.permissions.request({origins}))throw Error('Allow Job Point Helper to read '+boards[id].name+' listings to sync it.')
       await chrome.storage.local.set({['waypoint-auto-'+id]:true})
       showMessage('Syncing '+boards[id].name+' in a background tab…')
       const outcome=await chrome.runtime.sendMessage({type:'sync-connected-board',board:id})
-      if(!outcome?.ok)throw Error(outcome?.error||'Waypoint could not sync '+boards[id].name+'.')
+      if(!outcome?.ok)throw Error(outcome?.error||'Job Point could not sync '+boards[id].name+'.')
       showMessage(outcome.message||boards[id].name+' synced.')
       await showState()
     }else await connectBoard(id)
@@ -176,7 +176,7 @@ document.querySelectorAll('.disconnect').forEach(button=>button.addEventListener
     try{
       const response=await fetch(engineUrl+'/api/chrome/disconnect',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal:AbortSignal.timeout(12000),body:JSON.stringify({board:id,token:saved[key]})})
       const result=await response.json()
-      if(!response.ok)throw Error(result.error||'Waypoint could not disconnect this board.')
+      if(!response.ok)throw Error(result.error||'Job Point could not disconnect this board.')
     }catch(error){showMessage(error.message,true);return}
   }
   await chrome.storage.local.remove([key,'waypoint-auto-'+id,'waypoint-pair-'+id])

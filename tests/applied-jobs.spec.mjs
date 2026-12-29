@@ -1,4 +1,4 @@
-// Applications made outside Waypoint: on a board by hand, or on an employer's
+// Applications made outside Job Point: on a board by hand, or on an employer's
 // own website. The pages below keep the shape of the boards' real lists.
 import { test, expect } from '@playwright/test'
 import { appliedPages, opensCompanySite, readAppliedJobs } from '../extension/applied-jobs.js'
@@ -136,7 +136,7 @@ test('you are asked about employer websites, and your answer is recorded as your
   await expect(question).toHaveCount(0)
   const data=await (await request.get('/api/workspace')).json()
   const app=data.applications.find(item=>item.jobId===added.id)
-  expect(app).toMatchObject({status:'Submitted',receipt:'You told Waypoint that you applied on the employer’s website'})
+  expect(app).toMatchObject({status:'Submitted',receipt:'You told Job Point that you applied on the employer’s website'})
   // "No" is remembered as well.
   const other=await (await request.post('/api/jobs',{data:{title:'Unfinished form',company:'Career Page Co',location:'Pune',url:'https://careers.example.com/jobs/78',description:'Python'}})).json()
   await request.post('/api/applications/opened',{data:{jobId:other.id}})

@@ -47,7 +47,7 @@ export function openVisits(data){
   const applied=new Set(data.applications.map(app=>app.jobId))
   return (data.visits||[]).filter(visit=>!visit.answer&&!(visit.jobId&&applied.has(visit.jobId))&&Date.now()-Date.parse(visit.at)<14*864e5)
 }
-// Applications that Waypoint can send as soon as you approve them.
+// Applications that Job Point can send as soon as you approve them.
 export function queueFor(data,{helper,isConnected}){
   const queued=data.applications.flatMap(app=>{
     if(app.sample||!(shownStatus(data,app)==='Queued'||app.status==='Needs input'&&app.portal?.state==='Connection needed'))return []
@@ -67,7 +67,7 @@ export function profileProgress(profile){
   return {missing,percent:Math.round((profileParts.length-missing.length)/profileParts.length*100)}
 }
 // Somebody new first says which jobs they want. The owner of the online
-// Waypoint starts with an example instead.
+// Job Point starts with an example instead.
 export const isNew=data=>(data.account?.owner===false||Boolean(data.localHelper))&&!data.profile.roles&&!data.profile.title
 export const listed=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items.at(-1)
 
@@ -83,13 +83,13 @@ export function actionsFor(data,board){
   const add=(kind,id,title,text,button,...to)=>list.push({kind,id,title,text,button,to})
   const jobs=new Map(data.jobs.map(job=>[job.id,job]))
   const need=helperNeed(data,helper)
-  if(need==='install')add('helper','helper','Add Waypoint Helper to Chrome','It brings in your jobs from '+listed(data.boards.map(item=>item.name))+', and applies for you. You need Chrome on a computer and about three minutes.','Set it up','connect')
-  if(need==='update')add('helper','helper','Update Waypoint Helper to '+helperVersion,'You have '+(helper.version||'an older version')+'. The new one finds more jobs and applies more safely.','Update','connect')
+  if(need==='install')add('helper','helper','Add Job Point Helper to Chrome','It brings in your jobs from '+listed(data.boards.map(item=>item.name))+', and applies for you. You need Chrome on a computer and about three minutes.','Set it up','connect')
+  if(need==='update')add('helper','helper','Update Job Point Helper to '+helperVersion,'You have '+(helper.version||'an older version')+'. The new one finds more jobs and applies more safely.','Update','connect')
   for(const app of data.applications){
     if(app.sample)continue
     const job=jobs.get(app.jobId),questions=unanswered(app).length
     const role=(job?.title||'this job')+(job?.company?' at '+job.company:'')
-    if(app.status==='Unconfirmed')add('check','app-'+app.id,'Was this application sent?',role+'. Waypoint clicked Apply but saw no confirmation.','Check','applications',{id:app.id})
+    if(app.status==='Unconfirmed')add('check','app-'+app.id,'Was this application sent?',role+'. Job Point clicked Apply but saw no confirmation.','Check','applications',{id:app.id})
     else if(questions&&['Queued','Needs input','Ready to apply'].includes(app.status)&&shownStatus(data,app)!=='Closed')add('answer','app-'+app.id,questions===1?'Answer 1 question':'Answer '+questions+' questions',role+'. Nothing is sent until you answer.','Answer','applications',{id:app.id})
     else if(job?.external&&app.opened&&shownStatus(data,app)==='Needs input')add('check','app-'+app.id,'Did you finish this application?',role+'. You opened it on the employer’s website.','Answer','applications',{id:app.id})
     else if(job?.external&&shownStatus(data,app)==='Needs input')add('check','app-'+app.id,'Apply on the employer’s website',role+'. This employer only takes applications there.','Open','applications',{id:app.id})
@@ -112,6 +112,6 @@ export function actionsFor(data,board){
   const reply=data.inbox.find(mail=>!mail.seen&&['Interview','Offer','Assessment'].includes(mail.kind))
   if(reply)add('mail','mail-'+reply.id,reply.kind==='Interview'?'You have an interview invitation':reply.kind==='Offer'?'You have an offer':'You have an assessment to do',reply.subject,'Read','inbox')
   const {missing}=profileProgress(data.profile)
-  if(missing.length)add('profile','profile',data.profile.demo?'Tell Waypoint about you':'Finish your profile',data.profile.demo?'Upload your resume and Waypoint ranks every job for you.':'Add '+listed(missing.slice(0,3))+'. Forms then fill themselves.',data.profile.demo?'Add resume':'Finish','profile')
+  if(missing.length)add('profile','profile',data.profile.demo?'Tell Job Point about you':'Finish your profile',data.profile.demo?'Upload your resume and Job Point ranks every job for you.':'Add '+listed(missing.slice(0,3))+'. Forms then fill themselves.',data.profile.demo?'Add resume':'Finish','profile')
   return list
 }

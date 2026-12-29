@@ -84,9 +84,9 @@ for(const [name,answer,evidence,state] of claims)test('a written answer in a for
   expect((await page.evaluate(applyOnBoard,packet)).state).toBe(state)
 })
 
-test('the Helper lets only Waypoint use the model on this computer',async({baseURL})=>{
+test('the Helper lets only Job Point use the model on this computer',async({baseURL})=>{
   test.skip(!executablePath,'Install Chromium with: npx playwright install chromium')
-  const {context,close,worker:start}=await openHelper(baseURL,()=>'<h1>Waypoint</h1>')
+  const {context,close,worker:start}=await openHelper(baseURL,()=>'<h1>Job Point</h1>')
   try{
     const worker=await start()
     // Stands in for Ollama, which sends its answer in pieces.

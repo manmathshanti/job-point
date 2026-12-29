@@ -13,7 +13,7 @@ test('the installed Helper checks and confirms applications on the exact posting
   test.setTimeout(120000)
   const clicked=[]
   const {context,close,worker:start}=await openHelper(baseURL,({hostname,pathname})=>{
-    if(hostname==='localhost')return '<h1>Waypoint</h1>'
+    if(hostname==='localhost')return '<h1>Job Point</h1>'
     if(hostname!=='www.naukri.com'||pathname==='/favicon.ico')return
     if(pathname.startsWith('/clicked')){clicked.push(pathname);return 'ok'}
     const id=pathname.split('-').at(-1)
@@ -23,7 +23,7 @@ test('the installed Helper checks and confirms applications on the exact posting
       open:posting(apply),
       late:posting(apply,`<script>setTimeout(()=>{document.querySelector('#status').innerHTML='${applied}'},3200)</script>`),
       signedout:posting(apply).replace('Hi, Ada','<a href="/login">Login</a>'),
-      // The board accepts the click but shows no message Waypoint knows.
+      // The board accepts the click but shows no message Job Point knows.
       quiet:clicked.some(path=>path.endsWith('-quiet'))?posting(applied):posting(apply)
     }[id]||'<h1>AI Engineer Jobs</h1><button>Apply</button>'
   })

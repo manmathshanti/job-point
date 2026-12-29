@@ -199,7 +199,7 @@ test('Get new jobs says what every board brought, and a paused board says when i
     const {type,nonce}=event.data,answer=body=>postMessage({source:'waypoint-helper',nonce,...body},location.origin)
     if(type==='WAYPOINT_HELPER_PING')answer({type:'READY',version,protocol:2})
     if(type==='BOARD_STATUS')answer({ok:true,connected:true})
-    if(type==='SYNC_ALL_BOARDS')answer({ok:true,results:[{board:'naukri',ok:true,added:7,found:202,relevant:134},{board:'foundit',ok:false,error:'Foundit is refusing this Chrome for now. Waypoint will leave it alone until 23:59.'}]})
+    if(type==='SYNC_ALL_BOARDS')answer({ok:true,results:[{board:'naukri',ok:true,added:7,found:202,relevant:134},{board:'foundit',ok:false,error:'Foundit is refusing this Chrome for now. Job Point will leave it alone until 23:59.'}]})
   }),helperVersion)
   // Jobicy was read 20 minutes ago and may not be asked again yet.
   const earlier=new Date(Date.now()-20*60000).toISOString(),posts=[]
@@ -214,7 +214,7 @@ test('Get new jobs says what every board brought, and a paused board says when i
     await route.fulfill({json:{date,recent:12,results:[{id:id('Jobicy'),date:read?earlier:date,count:19,total:273,added:19},{id:id('RemoteOK'),date,error:'Did not answer'},{id:id('HackerNews'),date,count:10,total:80,added:1}]}})
   })
   await page.goto('/connect')
-  await expect(page.getByText('Waypoint Helper '+helperVersion+' is working')).toBeVisible()
+  await expect(page.getByText('Job Point Helper '+helperVersion+' is working')).toBeVisible()
   await page.getByRole('button',{name:'Get new jobs'}).click()
   const report=page.getByRole('status',{name:'Board refresh results'})
   await expect(report.getByRole('listitem').filter({hasText:'Naukri'})).toContainText('7 new of 202 read134 fit your profile')
@@ -242,9 +242,9 @@ test('Boards shows every board as its own card and searches the others',async({p
   await page.goto('/connect')
   // Every board is on the first screen, and again as a card with its controls.
   const wall=page.getByRole('region',{name:'Job boards',exact:true})
-  for(const name of ['Naukri','Foundit','Instahyre','Hirist','IIM Jobs','Himalayas','We Work Remotely','Remote OK','Jobicy','Real Work From Anywhere','Hacker News'])await expect(wall.getByRole('button',{name:new RegExp('^'+name)})).toBeInViewport()
+  for(const name of ['Naukri','Foundit','Instahyre','Hirist','IIM Jobs','Himalayas','We Work Remotely','Remote OK','Jobicy','Real Work From Anywhere','Hacker News','Working Nomads'])await expect(wall.getByRole('button',{name:new RegExp('^'+name)})).toBeInViewport()
   const open=page.getByRole('region',{name:'Remote and freelance boards'})
-  await expect(open.getByRole('article')).toHaveCount(6)
+  await expect(open.getByRole('article')).toHaveCount(7)
   await expect(open.getByRole('link',{name:'Open We Work Remotely'})).toHaveAttribute('href','https://weworkremotely.com/')
   const jobicy=open.getByRole('article',{name:'Jobicy'})
   await jobicy.getByRole('button',{name:'Turn off Jobicy'}).click()

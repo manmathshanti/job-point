@@ -3,7 +3,7 @@ const status=document.querySelector('#status')
 document.querySelector('#fill').addEventListener('click',async()=>{
   try {
     const raw=JSON.parse(profile.value)
-    if(!raw || typeof raw!=='object') throw Error('Paste application helper data from Waypoint.')
+    if(!raw || typeof raw!=='object') throw Error('Paste application helper data from Job Point.')
     const values={name:String(raw.name||''),email:String(raw.email||''),phone:String(raw.phone||''),city:String(raw.city||''),links:String(raw.links||''),answers:Array.isArray(raw.answers)?raw.answers.filter(q=>q.label && q.value).map(q=>({label:String(q.label),value:String(q.value)})):[]}
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
     if(!tab?.id || !/^https?:/.test(tab.url || '')) throw Error('Open the application form in this tab.')
@@ -11,7 +11,7 @@ document.querySelector('#fill').addEventListener('click',async()=>{
     const count=results[0]?.result?.count || 0
     status.textContent=count?count+' fields filled. Review each value.':'No empty contact fields matched on this page.'
     if(count) profile.value=''
-  } catch(error) {status.textContent=error instanceof SyntaxError?'Paste valid data copied from Waypoint.':error.message}
+  } catch(error) {status.textContent=error instanceof SyntaxError?'Paste valid data copied from Job Point.':error.message}
 })
 function fill(values) {
   const [first,...last]=values.name.trim().split(/\s+/)
@@ -49,9 +49,9 @@ document.querySelector('#capture').addEventListener('click',async()=>{
     if(!tab?.id || !/^https?:/.test(tab.url || '')) throw Error('Open a job listing in this tab.')
     const results=await chrome.scripting.executeScript({target:{tabId:tab.id},func:captureListing})
     const data=results[0]?.result
-    if(!data) throw Error('This page does not publish job details. Add it manually in Waypoint.')
+    if(!data) throw Error('This page does not publish job details. Add it manually in Job Point.')
     await navigator.clipboard.writeText(JSON.stringify(data))
-    status.textContent='Listing copied. Use Paste captured listing in Waypoint.'
+    status.textContent='Listing copied. Use Paste captured listing in Job Point.'
   } catch(error){status.textContent=error.message}
 })
 function captureListing() {

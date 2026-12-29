@@ -1,4 +1,4 @@
-// What Waypoint reads from a resume, and the version it makes for one job.
+// What Job Point reads from a resume, and the version it makes for one job.
 import { test, expect } from '@playwright/test'
 process.env.WAYPOINT_DB=':memory:'
 const {applicationPdf,extractResume,phoneIn,suggestResumeEdits,tailor}=await import('../server/resume.mjs')

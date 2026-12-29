@@ -15,7 +15,7 @@ async function board(confirmation,{replacesPage=false}={}){
   const seen=[]
   let applied=0
   const helper=await openPlainHelper(({hostname,pathname,searchParams})=>{
-    if(hostname==='localhost')return '<h1>Waypoint</h1>'
+    if(hostname==='localhost')return '<h1>Job Point</h1>'
     if(hostname!=='www.hirist.com')return
     if(pathname==='/apply'){applied++;seen.push(searchParams.get('visibility'));return 'ok'}
     if(replacesPage&&pathname==='/job/applied')return '<title>Job Applied</title><script>setTimeout(()=>{document.body.innerHTML="<p>Your application has been submitted successfully!</p>"},700)</script>'

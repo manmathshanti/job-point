@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import { ArrowUpRight, Check, Compass, MapPin, X, LoaderCircle, BriefcaseBusiness, CircleHelp } from 'lucide-react'
+import { ArrowUpRight, Check, MapPin, X, LoaderCircle, BriefcaseBusiness, CircleHelp } from 'lucide-react'
 import { apiFetch, downloadFile, isHosted } from './hosted'
 import { withLocalModel } from './local-ai'
 // Requests that a language model can answer better go through withLocalModel.
@@ -8,7 +8,7 @@ async function request(path,method,body) {
   const response=await apiFetch(path,{method,...(body!==undefined?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
   // A server that is restarting answers with a page instead of data.
   const result=await response.json().catch(()=>null)
-  if(!response.ok||result===null) throw Object.assign(Error(result?.error || 'Waypoint did not answer correctly. Try again in a moment.'),{status:response.ok?502:response.status})
+  if(!response.ok||result===null) throw Object.assign(Error(result?.error || 'Job Point did not answer correctly. Try again in a moment.'),{status:response.ok?502:response.status})
   return result
 }
 export function Download({path,children,className='button',onError}){
@@ -30,7 +30,7 @@ export const jobKey=(company)=>company.toLowerCase().replace(/[^a-z0-9]/g,'')
 const logos={linear:['L','#e5e7ff','#393db7'],razorpay:['R','#e0edff','#1357c3'],postman:['P','#ffe8dd','#b53f18'],atlassian:['A','#e0ecff','#0453ce'],figma:['F','#eee4fd','#8442c1'],browserstack:['B','#fff0ce','#8a540a'],stripe:['S','#ece7ff','#6443da'],databricks:['D','#ffe7e0','#b23a2c'],ramp:['R','#edf3d2','#586410']}
 const logoColors=[['#dcefe3','#1f6347'],['#ebe3f5','#6a4496'],['#f8e5d3','#8a5121'],['#dee9f7','#33609a'],['#f8e0e4','#963f54'],['#f3ebc9','#6d5a12']]
 export const GoogleMark=()=><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-export function Mark({size=34}){return <span className="brand-mark" style={{width:size,height:size}}><Compass size={size*.57} strokeWidth={2}/></span>}
+export function Mark({size=34}){return <span className="brand-mark" style={{width:size,height:size}}><svg width={size*.72} height={size*.72} viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7C20.4 7 11 16.2 11 27.6 11 42.4 32 58 32 58s21-15.6 21-30.4C53 16.2 43.6 7 32 7Z" fill="currentColor"/><path d="M22 24h20a2.5 2.5 0 0 1 2.5 2.5v10A2.5 2.5 0 0 1 42 39H22a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 22 24Z" fill="var(--green)"/><path d="M27 24v-3a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" fill="none" stroke="var(--green)" strokeWidth="3"/><path d="M19.5 30.5h25" stroke="currentColor" strokeWidth="2"/></svg></span>}
 export function Logo({company='',size='regular',src}){
   const [failed,setFailed]=useState('')
   if(src&&failed!==src)return <span className={'company-logo picture '+size} aria-hidden="true"><img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(src)}/></span>

@@ -1,4 +1,4 @@
-// Passes messages between the Waypoint page and the Helper's worker. After the
+// Passes messages between the Job Point page and the Helper's worker. After the
 // Helper reloads itself it adds a fresh copy to open pages, and the old copy
 // must stay silent so that only one of them answers.
 if(!globalThis.waypointBridge){
@@ -24,15 +24,15 @@ if(!globalThis.waypointBridge){
       chrome.runtime.sendMessage({type:kind,board,code,packet,nonce,request:type==='LOCAL_MODEL'?event.data.request:undefined,roles:type==='SYNC_ALL_BOARDS'?event.data.roles:undefined,all:type==='SYNC_APPLIED'?event.data.all:undefined},response=>{
         const failure=chrome.runtime.lastError?.message
         // "Receiving end does not exist" means that the worker never got this.
-        answer(response||{ok:false,error:failure||'Waypoint Helper did not respond.',...(/receiving end does not exist/i.test(failure||'')?{clicked:false}:{})})
+        answer(response||{ok:false,error:failure||'Job Point Helper did not respond.',...(/receiving end does not exist/i.test(failure||'')?{clicked:false}:{})})
       })
     }catch(error){
-      answer({ok:false,error:error?.message||'Waypoint Helper could not reach its background worker.',clicked:false})
+      answer({ok:false,error:error?.message||'Job Point Helper could not reach its background worker.',clicked:false})
     }
   }
   window.addEventListener('message',listen)
   window.postMessage({source:'waypoint-helper',type:'READY'},location.origin)
-  // An opened Waypoint page is a good moment to look for a new version.
+  // An opened Job Point page is a good moment to look for a new version.
   chrome.runtime.sendMessage({type:'waypoint-page-opened'},()=>void chrome.runtime.lastError)
   // Back from a job board: the Helper looks whether you applied there, and the
   // page then shows the new status.

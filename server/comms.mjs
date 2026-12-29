@@ -9,7 +9,7 @@ import { connectedMail, sendOAuthMail, listOAuthMail } from './oauth-mail.mjs'
 import { alertLinks,alertSubject } from './job-alerts.mjs'
 
 const env=process.env
-// The mailbox and the WhatsApp number belong to the owner of this Waypoint.
+// The mailbox and the WhatsApp number belong to the owner of this Job Point.
 export const emailConfigured=()=>isOwner()&&(connectedMail()||Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD))
 export const inboxConfigured=()=>isOwner()&&(connectedMail()||Boolean(env.IMAP_HOST && env.IMAP_USER && env.IMAP_PASSWORD))
 export const waConfigured=()=>isOwner()&&Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID && env.WHATSAPP_TO && env.WHATSAPP_API_VERSION)

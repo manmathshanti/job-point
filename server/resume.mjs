@@ -303,7 +303,7 @@ const typed={'→':'->','⇒':'=>','←':'<-','≥':'>=','≤':'<=','−':'-','\
 const invisible=/[\u200b\u2060\ufeff\ufe0e\ufe0f\xad]/g
 const letters=new Intl.Segmenter('en',{granularity:'grapheme'})
 export function resumePdf(text) {
-  const doc=new PDFDocument({size:'A4',margin:52,autoFirstPage:true,info:{Title:'Waypoint resume'}})
+  const doc=new PDFDocument({size:'A4',margin:52,autoFirstPage:true,info:{Title:'Job Point resume'}})
   const lines=text.normalize('NFC').replace(invisible,'').replace(/[→⇒←≥≤−\u2010\u2011]/g,sign=>typed[sign]).split(/\r?\n/)
   const western=lines.every(line=>westernOnly.test(line.trim()))
   const known=new Map()
@@ -320,7 +320,7 @@ export function resumePdf(text) {
       let part=/^\s$/.test(segment)?' ':segment,font=last&&part!==' '&&covers(last.font,part)?last.font:scripts.map(script=>script+weight).find(name=>covers(name,part))
       if(!font){
         // Without a sign the text still reads well. Without letters it does not.
-        if(/[\p{L}\p{M}\p{N}]/u.test(part))throw Error('Waypoint cannot write “'+part+'” in a PDF yet. Use your original PDF resume for this job, or write that part in English or Hindi.')
+        if(/[\p{L}\p{M}\p{N}]/u.test(part))throw Error('Job Point cannot write “'+part+'” in a PDF yet. Use your original PDF resume for this job, or write that part in English or Hindi.')
         part=found.length?'':'•';font='latin'+weight
         if(!part)continue
       }

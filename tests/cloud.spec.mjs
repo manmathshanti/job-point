@@ -8,7 +8,7 @@ test('cloud access protects private APIs and permits only the scoped Chrome-prof
     WAYPOINT_FRONTEND_ORIGIN:'https://waypoint.example.test',
     WAYPOINT_CLOUD_ORIGIN:'https://engine.example.test'
   }
-  // Other tests in this process are about a Waypoint on your own computer.
+  // Other tests in this process are about a Job Point on your own computer.
   await import('../server/person.mjs')
   const previous=Object.fromEntries(Object.keys(options).map(key=>[key,process.env[key]]))
   Object.assign(process.env,options)

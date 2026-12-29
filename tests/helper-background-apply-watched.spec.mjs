@@ -11,7 +11,7 @@ const path=name=>'/job-listings-ai-ml-engineer-example-'+ids[name]
 const nameOf=text=>Object.keys(ids).find(name=>text.includes(ids[name]))
 let helper,page,clicks
 const pages=({hostname,pathname,search})=>{
-  if(hostname==='localhost')return '<h1>Waypoint</h1>'
+  if(hostname==='localhost')return '<h1>Job Point</h1>'
   if(hostname!=='www.naukri.com')return
   if(pathname==='/clicked'){clicks.push(nameOf(search));return 'ok'}
   const name=nameOf(pathname+search)

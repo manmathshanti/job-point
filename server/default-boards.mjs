@@ -7,7 +7,7 @@ const everyJob=make([
   ['Lever','meesho','Meesho'],['Lever','paytm','Paytm'],['Lever','mindtickle','Mindtickle'],
   ['Amazon','machine-learning','Amazon'],['CareerPage','capgemini','Capgemini'],['CareerPage','ey','EY'],['Workable','capgemini-insurance','Capgemini']
 ])
-// Added in December 2026 after counting their openings in India. Waypoint keeps
+// Added in December 2026 after counting their openings in India. Job Point keeps
 // only the roles you look for from these, so the list stays small.
 const yourRoles=make([
   ['Himalayas','india','Himalayas'],['WeWorkRemotely','remote-jobs','We Work Remotely'],['RemoteOK','remote-jobs','Remote OK'],['Jobicy','remote-jobs','Jobicy'],
@@ -23,4 +23,11 @@ const yourRoles=make([
   ['Ashby','bolna','Bolna'],['Ashby','signoz','SigNoz'],['Ashby','ema','Ema'],['Ashby','lyzr','Lyzr'],['Ashby','atlan','Atlan'],['Ashby','openai','OpenAI'],['Ashby','smallest','Smallest AI'],
   ['Ashby','gigaml','Giga'],['Ashby','firstwork','Firstwork'],['Ashby','elevenlabs','ElevenLabs'],['Ashby','harvey','Harvey'],['Ashby','anyscale','Anyscale'],['Ashby','airwallex','Airwallex'],['Ashby','notion','Notion']
 ],{focused:true})
-export const newDefaultBoards=[...everyJob,...yourRoles]
+// Added on 29 December 2026: remote jobs abroad, and employers on Workday.
+const abroadAndWorkday=make([
+  ['WorkingNomads','remote-jobs','Working Nomads'],
+  ['Greenhouse','binance','Binance'],['Greenhouse','okx','OKX'],['Ashby','kraken.com','Kraken'],
+  ['Workday','adobe.wd5/external_experienced','Adobe'],['Workday','salesforce.wd12/External_Career_Site','Salesforce'],['Workday','nvidia.wd5/NVIDIAExternalCareerSite','NVIDIA'],
+  ['Workday','thomsonreuters.wd5/External_Career_Site','Thomson Reuters'],['Workday','guidewire.wd5/external','Guidewire'],['Workday','novartis.wd3/Novartis_Careers','Novartis']
+],{focused:true})
+export const newDefaultBoards=[...everyJob,...yourRoles,...abroadAndWorkday]

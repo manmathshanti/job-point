@@ -78,7 +78,7 @@ export function boardBrowserPage(id){
   const page=pages.get(id)
   if(page&&!page.isClosed())return page
   const existing=visiblePages(currentBrowser(),board).find(candidate=>!readers.has(candidate))
-  if(!existing)throw Error('Open the board connection from Waypoint first.')
+  if(!existing)throw Error('Open the board connection from Job Point first.')
   return existing
 }
 async function exclusive(board,action){
@@ -156,7 +156,7 @@ export function connectBoard(id,{direct=false}={}){
       const control=roles(page,signIn).first()
       await control.click({timeout:2500}).catch(()=>null)
     }
-    return change(s=>stateFor(board,s,'signing-in','Finish signing in to '+board.name+'. Waypoint will verify your session.',{connectionMode:'waypoint'}))
+    return change(s=>stateFor(board,s,'signing-in','Finish signing in to '+board.name+'. Job Point will verify your session.',{connectionMode:'waypoint'}))
   }).then(result=>startAfterConnection(board,result)).finally(()=>connecting.delete(own))
   connecting.set(own,attempt)
   return attempt
@@ -230,7 +230,7 @@ async function performSync(board){
   const state=read()
   const entry=state.boardConnections?.[board.id]
   if(entry?.status!=='connected')return {status:'sign-in',message:'Connect '+board.name+' before syncing.'}
-  if(entry.connectionMode==='chrome-profile')return {status:'chrome-profile',message:'Use Sync this tab in the Waypoint helper in your Chrome profile.'}
+  if(entry.connectionMode==='chrome-profile')return {status:'chrome-profile',message:'Use Sync this tab in the Job Point helper in your Chrome profile.'}
   const url=syncSource(board,entry,state.profile)
   if(!url)return storeSync(board,{status:'source-needed',message:'Open Opportunities on '+board.name+' in Chrome, then choose Use open results.'})
   const browser=await applicationBrowser()
@@ -319,14 +319,14 @@ export async function useOpenBoardSource(id){
   const browser=currentBrowser()
   const options=visiblePages(browser,board).reverse().filter(page=>!readers.has(page)&&!applicationTarget(page.url()))
   const source=options.map(page=>sourcePage(board,page.url())).find(Boolean)
-  if(!source)throw Error('Open a job-search results or recommendations page for '+board.name+' in Waypoint’s Chrome window.')
+  if(!source)throw Error('Open a job-search results or recommendations page for '+board.name+' in Job Point’s Chrome window.')
   change(state=>{state.boardConnections[id].sourceUrl=source})
   return syncBoard(id)
 }
 export async function captureBoardJob(id){
   const board=boardFor(id)
   const page=visiblePages(currentBrowser(),board).reverse().find(page=>!readers.has(page)&&applicationTarget(page.url())?.provider===board.name)
-  if(!page)throw Error('Open an individual '+board.name+' job in the Waypoint Chrome window, then try again.')
+  if(!page)throw Error('Open an individual '+board.name+' job in the Job Point Chrome window, then try again.')
   const target=applicationTarget(page.url())
   return postingFromSnapshot(await page.evaluate(readBoardPage),target)
 }
@@ -350,7 +350,7 @@ export function personOfHelper({code,token}={}){
 export function disconnectChromeProfile(id,token){
   const board=boardFor(id)
   const state=read()
-  if(state.boardConnections?.[board.id]?.connectionMode!=='chrome-profile'||state.chromeProfileTokens?.[board.id]!==localTokenHash(token||''))throw Error('This Waypoint Helper connection is no longer active. Refresh Waypoint Boards.')
+  if(state.boardConnections?.[board.id]?.connectionMode!=='chrome-profile'||state.chromeProfileTokens?.[board.id]!==localTokenHash(token||''))throw Error('This Job Point Helper connection is no longer active. Refresh Job Point Boards.')
   forgetHelper(board.id)
   return change(draft=>{
     delete draft.chromeProfileTokens?.[board.id]
@@ -364,7 +364,7 @@ export function disconnectChromeProfile(id,token){
 // The Helper read the board's own list of jobs that you applied to.
 export function recordAppliedFromChrome({board:id,token,jobs}){
   const board=boardFor(id)
-  if(!/^[A-F0-9]{48}$/i.test(token||'')||read().chromeProfileTokens?.[board.id]!==localTokenHash(token))throw Error('Reconnect this board using a new code from Waypoint.')
+  if(!/^[A-F0-9]{48}$/i.test(token||'')||read().chromeProfileTokens?.[board.id]!==localTokenHash(token))throw Error('Reconnect this board using a new code from Job Point.')
   return recordAppliedJobs(board.name,jobs)
 }
 
@@ -394,9 +394,9 @@ export async function importFromChromeProfile({url,code,token,snapshot:input}){
     const state=read()
     const pair=chromePairing.get(mine(board.id))
     if(isPairing){
-      if(!/^[A-F0-9]{16}$/.test(code)||!pair||pair.code!==code||Date.now()>pair.expires)throw Error('This connection code expired or belongs to a different board. Generate a new one in Waypoint.')
+      if(!/^[A-F0-9]{16}$/.test(code)||!pair||pair.code!==code||Date.now()>pair.expires)throw Error('This connection code expired or belongs to a different board. Generate a new one in Job Point.')
     }else if(!/^[A-F0-9]{48}$/i.test(token||'')||state.chromeProfileTokens?.[board.id]!==localTokenHash(token)){
-      throw Error('Reconnect this board using a new code from Waypoint.')
+      throw Error('Reconnect this board using a new code from Job Point.')
     }
     const snapshot=chromeSnapshot(input)
     if(snapshot.signIn||snapshot.blocked)throw Error('Finish signing in to the board in this Chrome profile, then try again.')

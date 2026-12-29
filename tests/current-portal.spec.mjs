@@ -7,18 +7,18 @@ test('a saved message disappears once its problem is solved',async({page})=>{
     const boards=status=>[{name:'Naukri',status}]
     const app=(state,message,status='Needs input')=>({status,portal:{state,message}})
     const shown=(data,item)=>currentPortal(data,item,job)?.message||null
-    const connect=app('Connection needed','Connect Naukri directly to Waypoint to finish this application.')
+    const connect=app('Connection needed','Connect Naukri directly to Job Point to finish this application.')
     const named=app('Needs input','Save your name and email in your profile to continue this application.')
     const other=app('Needs input','One question')
     return [shown({profile,boards:boards('connected')},connect),shown({profile,boards:boards('')},connect),shown({profile,boards:[]},named),shown({profile:{},boards:[]},named),shown({profile,boards:boards('connected')},other)]
   })
-  expect(result).toEqual([null,'Connect Naukri directly to Waypoint to finish this application.',null,'Save your name and email in your profile to continue this application.','One question'])
+  expect(result).toEqual([null,'Connect Naukri directly to Job Point to finish this application.',null,'Save your name and email in your profile to continue this application.','One question'])
 })
 test('the queue does not repeat a message that no longer applies',async({page,request})=>{
   await request.patch('/api/profile',{data:{name:'Ada Example',title:'AI Engineer',roles:'AI Engineer',email:'ada@example.test'}})
   const job=await (await request.post('/api/jobs',{data:{title:'Outdated message engineer',company:'Example',location:'Pune',url:'https://www.naukri.com/job-listings-outdated-message-121226000991',description:'Python'}})).json()
   const [app]=await (await request.post('/api/applications',{data:{jobId:job.id}})).json()
-  const message='Connect Naukri directly to Waypoint to finish this application.'
+  const message='Connect Naukri directly to Job Point to finish this application.'
   let status=''
   await page.route('**/api/workspace*',async route=>{
     const data=await (await request.get('/api/workspace')).json()

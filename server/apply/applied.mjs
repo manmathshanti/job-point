@@ -1,4 +1,4 @@
-// Applications that were made outside Waypoint: on a job board by hand, or on an
+// Applications that were made outside Job Point: on a job board by hand, or on an
 // employer's own website.
 import { change, now, notify } from '../store.mjs'
 import { addJob } from '../jobs.mjs'
@@ -90,7 +90,7 @@ export function recordAppliedJobs(provider,input){
       if(added&&row.at)for(const event of app.events)event.date=row.at
     }
     const changed=result.updated+result.added
-    if(changed)notify(state,changed===1?'1 application found on '+provider:changed+' applications found on '+provider,'You applied to '+(changed===1?'it':'them')+' on the board. Waypoint now shows '+(changed===1?'it':'them')+' as sent.','Applications')
+    if(changed)notify(state,changed===1?'1 application found on '+provider:changed+' applications found on '+provider,'You applied to '+(changed===1?'it':'them')+' on the board. Job Point now shows '+(changed===1?'it':'them')+' as sent.','Applications')
     return {...result,changed:changed+result.external+result.asked+result.seen}
   })
 }
@@ -103,7 +103,7 @@ function rememberVisit(state,visit){
   state.visits=list.slice(0,150)
   return true
 }
-// "Apply on site" was used in Waypoint. Ask about it once you are back.
+// "Apply on site" was used in Job Point. Ask about it once you are back.
 export function openedEmployerSite(jobId){
   return change(state=>{
     const job=state.jobs.find(item=>item.id===jobId)
@@ -140,7 +140,7 @@ export function markApplied({jobId='',applicationId='',visit='',job:details}={})
     }
     if(!job||job.sample)throw Error('Choose the job you applied to.')
     const app=known||state.applications.find(item=>item.jobId===job.id)||newApplication(state,job,asked?.at)
-    if(busy(app))throw Error('Waypoint may still be applying to this job. Check again in a few minutes.')
+    if(busy(app))throw Error('Job Point may still be applying to this job. Check again in a few minutes.')
     const question=(state.visits||[]).find(item=>item.key===visit||job.url&&item.key===visitKey(job.url))
     if(question)question.answer='yes'
     if(!open(app))return app
@@ -148,7 +148,7 @@ export function markApplied({jobId='',applicationId='',visit='',job:details}={})
     app.sentAt=asked?.at||app.opened||now()
     clearAttempt(app)
     app.status='Submitted'
-    app.receipt='You told Waypoint that you applied'+(elsewhere?' on the employer’s website':'')
+    app.receipt='You told Job Point that you applied'+(elsewhere?' on the employer’s website':'')
     if(app.portal)app.portal={...app.portal,state:'Submitted',message:app.receipt+'.',questions:[],updated:now()}
     note(app,app.receipt)
     return app

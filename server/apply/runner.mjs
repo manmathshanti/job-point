@@ -29,7 +29,7 @@ function closed(form){
 }
 function gate(form){
   if(form.challenge)return pause('Blocked','The portal is showing a verification challenge or access restriction. Review it in Chrome.')
-  if(loginHint(form))return pause('Sign-in needed','Complete sign-in or verification in the Waypoint Chrome window, then continue here.')
+  if(loginHint(form))return pause('Sign-in needed','Complete sign-in or verification in the Job Point Chrome window, then continue here.')
   if(closed(form))return pause('Posting closed','The original site reports this listing is unavailable.')
   return null
 }
@@ -59,7 +59,7 @@ async function fillKnown(page,target,form,packet,session,onProgress){
     if(!sameApplication(target,page.url()))break
     if(field.type==='file' && resumeField(field) && !field.value && !session.uploaded && packet.resume){
       const el=formField(page,field)
-      const name='Waypoint-resume.pdf'
+      const name='Job-Point-resume.pdf'
       await el.setInputFiles({name,mimeType:'application/pdf',buffer:packet.resume},{timeout:5000})
       session.uploaded=true
       count++
@@ -135,9 +135,9 @@ export async function progression(page,target,packet,session,onProgress){
     if(alreadyApplied(form,target.provider))return pause('Already applied','The portal says you already applied. Verify the prior application in your account before recording it.')
     if(nativeBoard(target.provider)){
       const outside=await one(page,[/^apply on (?:the )?company (?:web ?site|site)$/i,/^apply externally$/i])
-      if(outside)return pause('External application','This listing goes to the employer’s website. Open it in Chrome and add the employer’s direct job link to Waypoint.')
+      if(outside)return pause('External application','This listing goes to the employer’s website. Open it in Chrome and add the employer’s direct job link to Job Point.')
       const login=await one(page,[/^log ?in to apply$/i,/^sign in to apply$/i])
-      if(login)return pause('Sign-in needed','Sign in to '+target.provider+' in the Waypoint Chrome window and return to this job.')
+      if(login)return pause('Sign-in needed','Sign in to '+target.provider+' in the Job Point Chrome window and return to this job.')
       const native=await nativeControl(page,target)
       if(native && !form.dialog && jobHeading(form,packet.title))return pause('Ready for approval',target.provider+' may submit immediately using your saved job board profile. Review your active resume and this role in Chrome.',{action:target.provider==='Naukri'?'naukri-apply':'board-apply',form})
     }
@@ -163,7 +163,7 @@ export async function progression(page,target,packet,session,onProgress){
         continue
       }
       if(/\/apply(?:\/|$)/i.test(new URL(page.url()).pathname) && form.headings.some(h=>/^create account|^sign in$/i.test(h))){
-        return pause('Sign-in needed','Complete sign-in or verification in the Waypoint Chrome window, then continue here.')
+        return pause('Sign-in needed','Complete sign-in or verification in the Job Point Chrome window, then continue here.')
       }
     }
     if(target.provider==='Ashby' && !form.fields.some(f=>f.type==='email')){
@@ -186,7 +186,7 @@ export async function progression(page,target,packet,session,onProgress){
     const submissions=await finalAction(page,target,after)
     const workdayHuman=target.provider==='Workday' && /^(?:voluntary disclosures|self identify|self-identification|disclosures|candidate agreements|terms and conditions)$/i.test(after.step || after.headings.at(-1) || '')
     if(workdayHuman || pending.length || after.errors.length){
-      return pause('Needs input',workdayHuman?'Review the employer’s disclosure or consent step in Chrome, then continue.':'Complete the remaining employer fields in Chrome or save answers in Waypoint and continue.',{questions:[...new Set([...pending,...after.errors])].slice(0,16)})
+      return pause('Needs input',workdayHuman?'Review the employer’s disclosure or consent step in Chrome, then continue.':'Complete the remaining employer fields in Chrome or save answers in Job Point and continue.',{questions:[...new Set([...pending,...after.errors])].slice(0,16)})
     }
     if(submissions && (jobHeading(after,packet.title) || session.identified)){
       if(!nativeBoard(target.provider) && !session.uploaded && !session.reviewedFile){
@@ -204,11 +204,11 @@ export async function progression(page,target,packet,session,onProgress){
         return pause('Needs input','Workday stayed on the current step. Review its message and remaining fields in Chrome.')
       }
     }
-    if(!filled.count && form.fields.length===0)return pause('Review in Chrome','Waypoint could not identify a supported application form on this page. Check the original listing in Chrome.')
+    if(!filled.count && form.fields.length===0)return pause('Review in Chrome','Job Point could not identify a supported application form on this page. Check the original listing in Chrome.')
     if(!jobHeading(after,packet.title) && !session.identified)return pause('Review in Chrome','The employer title could not be matched to this saved record. Verify and correct the listing title before submission.')
-    return pause('Needs input','Review this step in Chrome. Complete any remaining questions and continue from Waypoint.')
+    return pause('Needs input','Review this step in Chrome. Complete any remaining questions and continue from Job Point.')
   }
-  return pause('Needs input','Waypoint reached the step limit. Review the current page before continuing.')
+  return pause('Needs input','Job Point reached the step limit. Review the current page before continuing.')
 }
 function nativeControl(page,target){
   if(target.provider==='Naukri')return unique([
@@ -234,10 +234,10 @@ export async function submissionResult(page,target,before,action,{timeout=9500}=
     const receipt=receiptText(latest,target.provider)
     if(receipt && receipt!==initial)return pause('Submitted',receipt,{receipt})
     if(latest && nativeBoard(target.provider) && ['naukri-apply','board-apply'].includes(action) && (loginHint(latest) || latest.dialog && latest.fields.some(f=>f.editable || f.type==='radio'))){
-      return loginHint(latest)?pause('Sign-in needed',target.provider+' requires sign-in before it can take this application.'):pause('Needs input',target.provider+' opened a screening form. Review the questions, then continue in Waypoint.')
+      return loginHint(latest)?pause('Sign-in needed',target.provider+' requires sign-in before it can take this application.'):pause('Needs input',target.provider+' opened a screening form. Review the questions, then continue in Job Point.')
     }
     if(latest?.challenge)break
     await new Promise(done=>setTimeout(done,200))
   }while(Date.now()<until)
-  return pause('Unconfirmed','The submit control was used, but Waypoint could not verify a receipt. Check the original application or your inbox before any retry.')
+  return pause('Unconfirmed','The submit control was used, but Job Point could not verify a receipt. Check the original application or your inbox before any retry.')
 }

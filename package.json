@@ -1,5 +1,5 @@
 {
-  "name": "waypoint",
+  "name": "job-point",
   "version": "1.0.0",
   "description": "Find jobs that fit your resume, apply from your own Chrome, and track every application. Runs on your own computer.",
   "main": "index.js",

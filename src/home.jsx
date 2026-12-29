@@ -3,6 +3,7 @@ import { ArrowRight, BriefcaseBusiness, Building2, Check, CircleHelp, Flag, Glob
 import { BoardMark } from './board-mark'
 import { useBoardStatus } from './board-status'
 import { JobCard, useApply } from './discover'
+import { AutoApply } from './auto-apply'
 import { Basis, openLists } from './sources'
 import { closeFit, jobViews, newestFirst, openTab, shownViews, viewCounts } from './job-views'
 import { actionsFor, groupOf, isNew, listed, stageGroups } from './progress'
@@ -10,18 +11,18 @@ import { amount, age, Button, Empty, properName } from './ui'
 import { DAY, cities, withinWindow } from '../shared/job-discovery.mjs'
 
 const icons={helper:Puzzle,check:CircleHelp,answer:MessageCircleQuestion,board:Link2,send:Send,mail:Mail,profile:UserRound}
-const viewIcons={you:BriefcaseBusiness,world:Globe2,us:Flag,freelance:Handshake}
+const viewIcons={you:BriefcaseBusiness,world:Globe2,us:Flag,gulf:Building2,freelance:Handshake}
 const greeting=hour=>hour<5||hour>=17?'Good evening':hour<12?'Good morning':'Good afternoon'
 const shown=5
 
 // The first visit of somebody new: one thing to do, and what comes after it.
 function Welcome({data,go}){
-  return <div className="home welcome"><section className="hero" aria-label="Welcome"><h1>Welcome to Waypoint</h1><p>Add your resume, and Waypoint finds jobs that fit it.</p>
+  return <div className="home welcome"><section className="hero" aria-label="Welcome"><h1>Welcome to Job Point</h1><p>Add your resume, and Job Point finds jobs that fit it.</p>
     <div className="button-row"><Button onClick={()=>go('profile',{section:'resume'})} icon={FileUp}>Add your resume</Button><button className="text-button" onClick={()=>go('profile',{section:'wants'})}>I have no resume at hand</button></div></section>
     <section className="card" aria-labelledby="what-next"><h2 id="what-next">What happens then</h2><ol className="steps">
-      <li><strong>You check your profile</strong><p>Waypoint fills it in from your resume. You correct it and save.</p></li>
-      <li><strong>Your jobs arrive</strong><p>Waypoint reads {data.sources.filter(source=>source.enabled).length} job lists and puts the ones that fit you first. New jobs come in every hour while you use it.</p></li>
-      <li><strong>You connect your job boards</strong><p>Do you have an account on {listed(data.boards.map(item=>item.name)).replace(/ and (?=[^,]*$)/,' or ')}? Add Waypoint Helper to Chrome on a computer, and their jobs come here too.</p><Button icon={Puzzle} onClick={()=>go('connect',{setup:'helper'})}>Get Waypoint Helper</Button></li></ol></section>
+      <li><strong>You check your profile</strong><p>Job Point fills it in from your resume. You correct it and save.</p></li>
+      <li><strong>Your jobs arrive</strong><p>Job Point reads {data.sources.filter(source=>source.enabled).length} job lists and puts the ones that fit you first. New jobs come in every hour while you use it.</p></li>
+      <li><strong>You connect your job boards</strong><p>Do you have an account on {listed(data.boards.map(item=>item.name)).replace(/ and (?=[^,]*$)/,' or ')}? Add Job Point Helper to Chrome on a computer, and their jobs come here too.</p><Button icon={Puzzle} onClick={()=>go('connect',{setup:'helper'})}>Get Job Point Helper</Button></li></ol></section>
   </div>
 }
 export function Home(props){
@@ -52,7 +53,7 @@ export function Home(props){
     <section className="hero" aria-label="Find jobs">
       <p className="hero-date">{new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long'}).format(now)}</p>
       <h1>{greeting(now.getHours())}{first?', '+first:''}</h1>
-      <p>{matches.length?<><strong>{amount(matches.length)} {matches.length===1?'job fits':'jobs fit'} {strong?'you well':'your roles'}</strong>{fresh?' and '+amount(fresh)+' came in today.':'.'}</>:finding?'Waypoint is looking through the job lists for you. The first jobs show up here in about a minute.':'Search for a role, or connect your job boards to fill your list.'}</p>
+      <p>{matches.length?<><strong>{amount(matches.length)} {matches.length===1?'job fits':'jobs fit'} {strong?'you well':'your roles'}</strong>{fresh?' and '+amount(fresh)+' came in today.':'.'}</>:finding?'Job Point is looking through the job lists for you. The first jobs show up here in about a minute.':'Search for a role, or connect your job boards to fill your list.'}</p>
       <form className="hero-search" role="search" onSubmit={event=>{event.preventDefault();go('discover',{q:text.trim(),city,role:'all',age:'all'})}}>
         <label><Search size={20}/><input aria-label="Role, skill or company" placeholder="Role, skill or company" value={text} onChange={event=>setText(event.target.value)}/></label>
         <label><MapPin size={20}/><select aria-label="City" value={city} onChange={event=>setCity(event.target.value)}><option value="">Any city</option>{cities.map(name=><option key={name}>{name}</option>)}</select></label>
@@ -72,11 +73,12 @@ export function Home(props){
           <header className="section-head"><h2 id="best-matches">{strong||!matches.length?'Best matches, newest first':'Jobs for your roles'}</h2>{matches.length>0&&<button className="text-button" onClick={()=>go('discover',strong?{profile:'1',strong:'1',age:'all'}:openTab('you'))}>See all {amount(matches.length)} <ArrowRight size={16}/></button>}</header>
           <Basis profile={data.profile} go={go}/>
           {matches.length?<div className="listing-grid">{matches.slice(0,6).map(job=><JobCard key={job.id} reload={props.reload} job={job} manualApply={manual(job)} select={()=>go('discover',{job:job.id})} save={()=>run('save','/jobs/'+job.id+'/save','POST',{},r=>r.active?'Job saved':'Removed from saved jobs')} saved={data.saved.includes(job.id)} apply={()=>apply(job)} pending={pending} app={byJob.get(job.id)}/>)}</div>:
-            finding?<div className="card" role="status"><Empty icon={Search} title="Looking for your jobs…"><p>Waypoint reads many job lists and keeps what fits your profile. You can look around meanwhile.</p></Empty></div>:
+            finding?<div className="card" role="status"><Empty icon={Search} title="Looking for your jobs…"><p>Job Point reads many job lists and keeps what fits your profile. You can look around meanwhile.</p></Empty></div>:
             <div className="card"><Empty icon={Search} title="No strong matches yet"><p>Connect a job board or add more skills to your profile.</p><Button onClick={()=>go('discover',{role:'all',age:'all'})}>Browse all jobs</Button></Empty></div>}
         </section>
       </div>
       <aside className="home-side">
+        <AutoApply {...props}/>
         <section className="card" aria-labelledby="home-applications">
           <header className="section-head"><h2 id="home-applications">Your applications</h2></header>
           {guest&&!applications.length?<p className="soon">When you apply to a job, you can follow it here.</p>:<ul className="stage-list">{stageGroups.filter(([id])=>id!=='closed').map(([id,label])=><li key={id}><button data-stage={id} onClick={()=>go('applications',{stage:id})}><span>{label}</span><strong>{count(id)}</strong></button></li>)}</ul>}

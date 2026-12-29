@@ -5,7 +5,7 @@ import { DomUtils, parseDocument } from 'htmlparser2'
 import { indiaLocation, openTo } from '../shared/job-discovery.mjs'
 import { sharedPage } from './shared-pages.mjs'
 
-const headers={Accept:'application/json','User-Agent':'Waypoint personal job reader'}
+const headers={Accept:'application/json','User-Agent':'Job Point personal job reader'}
 const get=(url,{accept,version}={})=>sharedPage(url,async()=>{
   const response=await fetch(url,{headers:{...headers,...(accept?{Accept:accept}:{})},signal:AbortSignal.timeout(20000),redirect:'error'})
   if(!response.ok)throw Error('HTTP '+response.status)
@@ -20,7 +20,7 @@ export async function pooled(items,size,action){
 }
 // `saved(id)` is the listing from an earlier check. `fit(title)` says how close
 // a title is to the roles in the profile, from 0 to 1.
-async function withDetails(rows,{saved,fit},read,limit=60){
+export async function withDetails(rows,{saved,fit},read,limit=60){
   const current=row=>{const prior=saved(row.id);return prior?.description&&prior.rev===row.rev?prior:null}
   const wanted=rows.filter(row=>!current(row)).sort((a,b)=>fit(b.title)-fit(a.title)||(Date.parse(b.posted)||0)-(Date.parse(a.posted)||0)).slice(0,limit)
   const details=new Map()
@@ -40,7 +40,7 @@ export async function greenhouseRows(slug,options){
   const base='https://boards-api.greenhouse.io/v1/boards/'+encodeURIComponent(slug)+'/jobs'
   const {jobs}=await json(base)
   if(!Array.isArray(jobs))throw Error('Invalid board response')
-  const rows=jobs.filter(job=>job.absolute_url&&job.title).map(job=>({id:String(job.id),title:job.title.trim(),location:job.location?.name||'',url:job.absolute_url,posted:job.first_published||'',updated:job.updated_at||'',rev:job.updated_at||''}))
+  const rows=jobs.filter(job=>job.absolute_url&&job.title).map(job=>({id:String(job.id),title:job.title.trim(),location:job.location?.name||'',...(/\bremote\b/i.test(job.title)?{mode:'Remote'}:{}),url:job.absolute_url,posted:job.first_published||'',updated:job.updated_at||'',rev:job.updated_at||''}))
   return withDetails(options.keep(rows),options,async row=>({description:(await json(base+'/'+row.id,row.rev)).content||''}))
 }
 
@@ -72,7 +72,7 @@ function salaryText({minSalary:low,maxSalary:high,currency,salaryPeriod}){
 }
 // The lists below are remote job boards that allow other apps to read them.
 // Each asks for an unchanged link to the job on its own site and for its name,
-// and Waypoint shows both. `keep` drops jobs that somebody in India cannot take
+// and Job Point shows both. `keep` drops jobs that somebody in India cannot take
 // and jobs outside your roles. Its second argument is how many were read.
 const list=value=>(Array.isArray(value)?value:[value]).map(item=>item?.name||item).filter(item=>typeof item==='string'&&item.trim())
 const people=['India','United States']
@@ -82,10 +82,10 @@ function places(names,fallback='Worldwide'){
   return known||names.map(openTo).find(Boolean)||''
 }
 // Closed jobs leave the list with the next check.
-export async function himalayasRows(roles,{keep,us=true,junior=false,incomplete}){
+export async function himalayasRows(roles,{keep,us=true,gulf=true,junior=false,incomplete}){
   const found=new Map(),began=Date.now()
   const level=junior?{seniority:'Entry-level,Mid-level'}:{}
-  const lists=[[{country:'IN'},4,2],[{worldwide:'true'},4,1],...(us?[[{country:'US',exclude_worldwide:'true',...level},4,2],[{country:'US',exclude_worldwide:'true',employment_type:'Contractor'},2,1]]:[]),[{country:'IN',employment_type:'Contractor'},2,1]]
+  const lists=[[{country:'IN'},4,2],[{worldwide:'true'},4,1],...(us?[[{country:'US',exclude_worldwide:'true',...level},4,2],[{country:'US',exclude_worldwide:'true',employment_type:'Contractor'},2,1]]:[]),...(gulf?[[{country:'AE',exclude_worldwide:'true'},2,1]]:[]),[{country:'IN',employment_type:'Contractor'},2,1]]
   const asks=lists.flatMap(([filter,count,pages])=>roles.slice(0,count).map(role=>({filter,role,pages})))
   let answered=0,problem
   await pooled(asks,2,async({filter,role,pages})=>{
@@ -113,9 +113,9 @@ export async function remoteOkRows({keep}){
     salary:row.salary_min?salaryText({minSalary:row.salary_min,maxSalary:row.salary_max,currency:'USD',salaryPeriod:'annual'}):'',type:'',url:row.url,description:row.description||'',posted:row.date||'',logo:row.company_logo})),rows.length)
 }
 
-export async function jobicyRows({keep,incomplete}){
+export async function jobicyRows({keep,gulf=true,incomplete}){
   const base='https://jobicy.com/api/v2/remote-jobs?count=100&',rows=new Map()
-  for(const query of ['industry=data-science','industry=engineering','geo=anywhere','geo=apac']){
+  for(const query of ['industry=data-science','industry=engineering','geo=anywhere','geo=apac',...(gulf?['geo=uae']:[])]){
     const answer=await json(base+query).catch(error=>({error}))
     if(query==='industry=data-science'&&!Array.isArray(answer.jobs))throw answer.error||Error('Invalid job list')
     if(!Array.isArray(answer.jobs))incomplete?.()
@@ -161,6 +161,13 @@ export async function realWorkRows({keep}){
     return {id:item.text('guid')||item.text('link'),title:company&&title.endsWith(' at '+company)?title.slice(0,-company.length-4).trim():title,company,location:'Worldwide',mode:'Remote',type:'',
       url:item.text('link'),description:item.text('description'),posted:isoDate(item.text('pubDate')),logo:item.link('enclosure')}
   }).filter(row=>row.id&&row.title),items.length)
+}
+
+export async function workingNomadsRows({keep}){
+  const jobs=await json('https://www.workingnomads.com/api/exposed_jobs/')
+  if(!Array.isArray(jobs))throw Error('Invalid job list')
+  return keep(jobs.filter(job=>job.url&&job.title).map(job=>({id:job.url,title:plain(job.title).trim(),company:plain(job.company_name),location:openTo(job.location),mode:'Remote',type:'',
+    url:job.url,description:job.description||'',posted:isoDate(job.pub_date)})),jobs.length)
 }
 
 // Hacker News, run by Y Combinator, has a monthly thread in which companies

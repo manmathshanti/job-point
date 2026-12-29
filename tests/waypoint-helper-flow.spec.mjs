@@ -132,7 +132,7 @@ test('Naukri redirect confirmation must identify the requested role',async({page
   expect(await page.evaluate(readNaukriReceipt,'GenAI Engineer')).toMatchObject({state:'Submitted'})
 })
 
-test('Auto-apply from a card pauses in Waypoint, resumes once and persists the receipt',async({page,request})=>{
+test('Auto-apply from a card pauses in Job Point, resumes once and persists the receipt',async({page,request})=>{
   await request.patch('/api/profile',{data:{name:'Test User',title:'AI Engineer',roles:'AI Engineer',email:'test@example.test'}})
   const {code}=await (await request.post('/api/boards/naukri/chrome-code')).json()
   const imported=await request.post('/api/chrome/import',{headers:{Origin:'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'},data:{

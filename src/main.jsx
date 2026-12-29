@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useMemo,useRef,useState} from 'react'
 import { createRoot } from 'react-dom/client'
 import { withinWindow } from '../shared/job-discovery.mjs'
 import { ArrowRight, Bell, BriefcaseBusiness, Building2, Check, CircleHelp, FileText, House, Inbox, Layers, LayoutGrid, Link2, LogOut, Puzzle, Search, Send, Settings2, UserRound, Users, Workflow, X, Zap } from 'lucide-react'
@@ -7,6 +7,7 @@ import '@fontsource-variable/figtree/wght.css'
 import './app.css'
 import { api, age, Button, Empty, Field, GoogleMark, IconButton, Logo, Mark, Modal, properName } from './ui'
 import { beenHere, googleProblem, googleSetup, hostedPermission, isHosted, isCloud, localOrigin, needsHostedConnection, openGoogle, signInCloud, signInWithGoogle, signOutCloud, takeGoogleAnswer } from './hosted'
+import { autoPlan, autoSettings } from '../shared/auto-apply.mjs'
 import { applyJob, checkApplication, nextCheck, nextLook, saveKeptResults } from './helper'
 import { appliedSummary } from './applied'
 import { Home } from './home'
@@ -135,7 +136,7 @@ function App(){
   },[])
   const activeRun=useRef(false)
   const [applying,setApplying]=useState(null)
-  // Results that could not be saved earlier are added once Waypoint answers.
+  // Results that could not be saved earlier are added once Job Point answers.
   const opened=Boolean(data)
   useEffect(()=>{if(opened&&!activeRun.current)void saveKeptResults().then(saved=>saved&&load()).catch(()=>{})},[opened])
   useEffect(()=>{
@@ -144,22 +145,23 @@ function App(){
     window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
   },[applying])
-  async function applyJobs(jobs,answers={}){
+  async function applyJobs(jobs,answers={},{auto=false}={}){
     if(activeRun.current||!jobs.length||jobs.length>5)return
     activeRun.current=true
     const results=[]
     try{
       for(const job of jobs){
-        setApplying({id:job.id,company:job.company,index:results.length+1,total:jobs.length})
+        setApplying({id:job.id,company:job.company,index:results.length+1,total:jobs.length,auto})
         try{
-          const outcome=await applyJob(data,job,answers)
+          const outcome=await applyJob(data,job,answers,{auto})
           results.push({jobId:job.id,...outcome})
         }catch(error){
           results.push({jobId:job.id,state:'Check application',message:error.message})
         }
       }
       await load().catch(()=>setToast({message:'Reload Applications to see the latest result.',error:true}))
-      if(jobs.length===1&&results[0].message)setToast({message:results[0].message,error:!results[0].appId})
+      if(auto&&results[0].appId)setToast({message:'Auto-apply, '+(jobs[0].company||jobs[0].title)+': '+results[0].message})
+      if(!auto&&jobs.length===1&&results[0].message)setToast({message:results[0].message,error:!results[0].appId})
       return results
     }finally{activeRun.current=false;setApplying(null)}
   }
@@ -184,12 +186,34 @@ function App(){
     },Math.max(3000,at-Date.now()))
     return ()=>clearTimeout(timer)
   },[unclear?.app.id,unclear?.at])
-  const context={data,place,finding,applying,applyJobs,checking,reload:load,go,run,pending,show:(name,fields=null)=>{setPrefill(fields);setModal(name)},toast:(message,error=false)=>setToast({message,error})}
+  // Auto-apply, one job at a time. The server decides again before each one.
+  // The wait can be long, so use the profile and answers of that moment.
+  const applyNow=useRef(null)
+  applyNow.current=applyJobs
+  const autoOn=Boolean(data)&&autoSettings(data.settings).on
+  const [now,setNow]=useState(Date.now),[autoHold,setAutoHold]=useState(null)
+  useEffect(()=>{
+    if(!autoOn){setAutoHold(null);return}
+    const timer=setInterval(()=>{load().catch(()=>{});setNow(Date.now())},60000)
+    return ()=>clearInterval(timer)
+  },[autoOn])
+  const auto=useMemo(()=>autoOn?autoPlan(data,now):null,[autoOn,data,now])
+  const autoJob=!applying&&!checking&&auto?.at&&auto.jobs[0]||null,autoAt=autoJob?Math.max(auto.at,autoHold?.until||0):0
+  useEffect(()=>{
+    if(!autoJob)return
+    const timer=setTimeout(async()=>{
+      const [result]=await applyNow.current([autoJob],{},{auto:true})||[]
+      // Nothing was started, for example because Chrome has no Helper.
+      setAutoHold(result&&!result.appId?{until:Date.now()+10*60000,problem:result.message}:null)
+    },Math.max(5000,autoAt-Date.now()))
+    return ()=>clearTimeout(timer)
+  },[autoJob?.id,autoAt])
+  const context={data,place,finding,applying,applyJobs,checking,auto:autoHold,reload:load,go,run,pending,show:(name,fields=null)=>{setPrefill(fields);setModal(name)},toast:(message,error=false)=>setToast({message,error})}
   if(place.name==='hosted'&&!isHosted)return <HostedLinkPage/>
   const signedIn=!needsHostedConnection()
   if(isCloud&&!data)return <CloudConnection byKey={place.name==='owner'} error={error} opening={hostedOpening} retry={()=>{setPlace(current());openHosted()}} onError={setError}/>
   if(isHosted&&!data)return <HostedConnection error={error} opening={hostedOpening} retry={openHosted}/>
-  if(!data)return <div className="boot"><Mark size={48}/><h1>Waypoint</h1><p>{error||'Opening your workspace…'}</p>{error&&<Button onClick={()=>location.reload()}>Reload</Button>}</div>
+  if(!data)return <div className="boot"><Mark size={48}/><h1>Job Point</h1><p>{error||'Opening your workspace…'}</p>{error&&<Button onClick={()=>location.reload()}>Reload</Button>}</div>
   const notifications=data.notices.filter(n=>!n.seen).length
   const newInbox=data.inbox.filter(n=>!n.seen).length
   const searchMatches=data.jobs.filter(j=>!j.archived && (withinWindow(j)||data.saved.includes(j.id)) && (j.title+' '+j.company+' '+j.skills.join(' ')).toLowerCase().includes(search.toLowerCase())).slice(0,6)
@@ -208,7 +232,7 @@ function App(){
   return <div className="workbench" onKeyDown={event=>{if(event.key==='Escape')setMenu(false)}}>
     <a className="skip" href="#main">Skip to content</a>
     <header className="topbar"><div>
-      <a className="brand" href="/" onClick={follow('home')} aria-label="Waypoint home"><Mark size={34}/><span>Waypoint</span></a>
+      <a className="brand" href="/" onClick={follow('home')} aria-label="Job Point home"><Mark size={34}/><span>Job Point</span></a>
       <nav className="topbar-tabs" aria-label="Main navigation">{primary.map(tab)}{!guest&&<button {...moreProps}><LayoutGrid size={20} aria-hidden="true"/><span>More</span>{newInbox>0&&<i className="unread" aria-hidden="true"/>}</button>}</nav>
       <div className="topbar-actions">
         <IconButton label="Search jobs" icon={Search} onClick={()=>{setMenu(false);setModal('search')}}/>
@@ -219,7 +243,7 @@ function App(){
     <nav className="bottombar" aria-label="Main navigation">{guest?primary.map(tab):<>{primary.slice(0,4).map(tab)}<button {...moreProps} aria-current={inMore||navId==='profile'?'page':undefined}><LayoutGrid size={20} aria-hidden="true"/><span>More</span>{newInbox>0&&<i className="unread" aria-hidden="true"/>}</button></>}</nav>
     {menu&&guest&&<><button className="menu-shade" aria-label="Close menu" onClick={()=>setMenu(false)}/><div className="more-menu my-menu" role="group" aria-label="Your menu">
       <div className="who"><Initial data={data}/><span><strong>{nameOf(data)}</strong><small>{data.account.email}</small></span></div>
-      <a href="/connect?setup=helper" aria-label="Waypoint Helper" onClick={event=>{if(event.metaKey||event.ctrlKey)return;event.preventDefault();go('connect',{setup:'helper'})}}><Puzzle size={20}/><span><strong>Waypoint Helper</strong><small>Download it and connect your boards</small></span></a>
+      <a href="/connect?setup=helper" aria-label="Job Point Helper" onClick={event=>{if(event.metaKey||event.ctrlKey)return;event.preventDefault();go('connect',{setup:'helper'})}}><Puzzle size={20}/><span><strong>Job Point Helper</strong><small>Download it and connect your boards</small></span></a>
       {personal.map(([id,label,text,Icon])=><a key={id} href={pathFor(id)} aria-label={label} aria-current={id===navId?'page':undefined} onClick={follow(id)}><Icon size={20}/><span><strong>{label}</strong><small>{text}</small></span></a>)}
       <button type="button" onClick={signOutCloud}><LogOut size={20}/><span><strong>Sign out</strong></span></button>
     </div></>}
@@ -236,7 +260,7 @@ function App(){
   </div>
 }
 
-const nameOf=data=>data.profile.demo?'Your Waypoint':properName(data.profile.name)||'Your Waypoint'
+const nameOf=data=>data.profile.demo?'Your Job Point':properName(data.profile.name)||'Your Job Point'
 const Initial=({data})=><i className="initial" aria-hidden="true">{((data.profile.demo?'':data.profile.name.trim())||data.account.email||'W').slice(0,1).toUpperCase()}</i>
 
 // A mistake on one page must not empty the whole site.
@@ -248,7 +272,7 @@ class PageGuard extends React.Component{
 }
 function HostedConnection({error,opening,retry}){
   const needsLink=needsHostedConnection()
-  return <main className="boot hosted-boot"><section className="hosted-card"><Mark size={46}/><p className="hosted-name">Waypoint</p><h1>{needsLink?'Connect your workspace':'Open your workspace'}</h1><p>{needsLink?'Access your jobs, resume and applications through this hosted site. Start Waypoint on this computer and link your browser once.':'Allow Waypoint to reach the private job engine running on this computer.'}</p>{error&&<div role="status" className="hosted-status">{error}</div>}<div className="button-row">{!needsLink&&<Button tone="primary" icon={ArrowRight} loading={opening} onClick={retry}>{error?'Try again':'Allow local workspace access'}</Button>}<a className={'button'+(needsLink?' primary':'')} href={localOrigin+'/hosted'}>{needsLink?'Connect local workspace':'Create a new link'} <ArrowRight size={16}/></a></div><small>Chrome may ask for permission to reach Waypoint on your computer.</small></section></main>
+  return <main className="boot hosted-boot"><section className="hosted-card"><Mark size={46}/><p className="hosted-name">Job Point</p><h1>{needsLink?'Connect your workspace':'Open your workspace'}</h1><p>{needsLink?'Access your jobs, resume and applications through this hosted site. Start Job Point on this computer and link your browser once.':'Allow Job Point to reach the private job engine running on this computer.'}</p>{error&&<div role="status" className="hosted-status">{error}</div>}<div className="button-row">{!needsLink&&<Button tone="primary" icon={ArrowRight} loading={opening} onClick={retry}>{error?'Try again':'Allow local workspace access'}</Button>}<a className={'button'+(needsLink?' primary':'')} href={localOrigin+'/hosted'}>{needsLink?'Connect local workspace':'Create a new link'} <ArrowRight size={16}/></a></div><small>Chrome may ask for permission to reach Job Point on your computer.</small></section></main>
 }
 
 // Google asks for its own mark and colours on this button.
@@ -269,16 +293,16 @@ function CloudConnection({byKey,error,opening,retry,onError}){
   }
   const open=setup?.open===true,withKey=byKey||setup&&!setup.clientId
   const checking=needsAuth&&(opening||!setup&&!down&&!byKey)
-  // Somebody who comes for the first time reads what Waypoint is.
+  // Somebody who comes for the first time reads what Job Point is.
   const welcome=needsAuth&&open&&!withKey&&!checking&&!beenHere()
-  const text=welcome?'Waypoint brings new jobs from many job boards together and shows the ones that fit your resume first.':!needsAuth?'This takes a moment.':checking?'One moment…':withKey?'Enter your access key to see your jobs and applications.':down?'Waypoint does not answer right now. Please try again in a minute.':'Sign in to see your jobs and applications.'
-  return <main className="boot hosted-boot"><section className="hosted-card"><Mark size={46}/><p className="hosted-name">Waypoint</p><h1>{welcome?'Find jobs that fit you':needsAuth?'Welcome back':'Opening your workspace'}</h1><p>{text}</p>{error&&<div role="status" className="hosted-status">{error}</div>}
+  const text=welcome?'Job Point brings new jobs from many job boards together and shows the ones that fit your resume first.':!needsAuth?'This takes a moment.':checking?'One moment…':withKey?'Enter your access key to see your jobs and applications.':down?'Job Point does not answer right now. Please try again in a minute.':'Sign in to see your jobs and applications.'
+  return <main className="boot hosted-boot"><section className="hosted-card"><Mark size={46}/><p className="hosted-name">Job Point</p><h1>{welcome?'Find jobs that fit you':needsAuth?'Welcome back':'Opening your workspace'}</h1><p>{text}</p>{error&&<div role="status" className="hosted-status">{error}</div>}
     {!needsAuth?<Button tone="primary" onClick={retry} loading={opening}>Open workspace</Button>:checking?null:<div className="stack" style={{width:'100%'}}>
       {withKey?<form className="stack" onSubmit={connect}><Field label="Access key" type="password" autoComplete="current-password" value={key} onChange={e=>setKey(e.target.value)} required/><Button tone="primary" icon={ArrowRight} type="submit" loading={busy==='key'}>Sign in</Button></form>:
         down?<Button tone="primary" onClick={ask}>Try again</Button>:
         <button type="button" className="button google-button" disabled={!!busy} onClick={withGoogle}><GoogleMark/><span>Continue with Google</span></button>}
       {open&&!withKey&&<p className="hosted-note">You get a private space of your own, and you can delete it at any time. <a href="/privacy">How your data is handled</a></p>}
-      {!withKey&&<a className="text-link" href="/welcome">See how Waypoint works</a>}
+      {!withKey&&<a className="text-link" href="/welcome">See how Job Point works</a>}
     </div>}
   </section></main>
 }
@@ -289,6 +313,6 @@ function HostedLinkPage(){
     setPending(true)
     try{const result=await api('/hosted/link');location.assign(result.url)}catch(e){setError(e.message);setPending(false)}
   }
-  return <main className="boot hosted-boot"><section className="hosted-card"><Mark size={46}/><p className="hosted-name">Waypoint</p><h1>Link this browser</h1><p>Use your hosted Waypoint page to access the workspace running on this computer.</p>{error&&<div role="status" className="hosted-status">{error}</div>}<div className="button-row"><Button tone="primary" icon={ArrowRight} loading={pending} onClick={link}>Open hosted Waypoint</Button><a className="button" href="/">Local jobs</a></div></section></main>
+  return <main className="boot hosted-boot"><section className="hosted-card"><Mark size={46}/><p className="hosted-name">Job Point</p><h1>Link this browser</h1><p>Use your hosted Job Point page to access the workspace running on this computer.</p>{error&&<div role="status" className="hosted-status">{error}</div>}<div className="button-row"><Button tone="primary" icon={ArrowRight} loading={pending} onClick={link}>Open hosted Job Point</Button><a className="button" href="/">Local jobs</a></div></section></main>
 }
 createRoot(document.getElementById('root')).render(<App/>)

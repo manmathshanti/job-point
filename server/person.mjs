@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-// Whose Waypoint a piece of work belongs to. Everything that reads or saves
+// Whose Job Point a piece of work belongs to. Everything that reads or saves
 // data asks here. On the online server there is no default: work that does not
 // say whose it is stops with an error, and never falls back to the owner.
 export const owner='owner'
@@ -11,7 +11,7 @@ export const asOwner=action=>asPerson(owner,action)
 export function person(){
   const id=current.getStore()?.id
   if(id)return id
-  if(online)throw Error('Waypoint could not tell whose data this is.')
+  if(online)throw Error('Job Point could not tell whose data this is.')
   return owner
 }
 export const isOwner=()=>person()===owner

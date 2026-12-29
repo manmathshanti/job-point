@@ -23,7 +23,7 @@ export function Basis({profile,go}){
   return <p className="basis">Matched to your profile: {parts.join(', ')}. <button className="text-button" onClick={()=>go('profile')}>Change</button></p>
 }
 
-// Everything Waypoint reads without a sign-in: the open boards, and one entry
+// Everything Job Point reads without a sign-in: the open boards, and one entry
 // for each employer whose own job page it checks.
 export function openLists(data){
   const results=new Map((data.lastSync?.results||[]).map(result=>[result.id,result])),counts=new Map()
@@ -52,12 +52,12 @@ export function CompanyPages({pages,go,choose=true}){
       {hiring.length>20&&<li><button className="more" onClick={()=>setAll(!all)}>{all?'Show fewer':'Show '+(hiring.length-20)+' more'}</button></li>}</ul>
     {(quiet.length>0||failed.length>0||waiting.length>0)&&<details className="plain-details"><summary>{quiet.length+failed.length+waiting.length} more companies without a job for you right now</summary>
       {quiet.length>0&&<p><strong>Nothing for your roles:</strong> {listed(quiet.map(page=>page.name))}.</p>}
-      {failed.length>0&&<p><strong>Did not answer last time:</strong> {listed(failed.map(page=>page.name))}. Waypoint tries again by itself.</p>}
+      {failed.length>0&&<p><strong>Did not answer last time:</strong> {listed(failed.map(page=>page.name))}. Job Point tries again by itself.</p>}
       {waiting.length>0&&<p><strong>Read next:</strong> {listed(waiting.map(page=>page.name))}.</p>}</details>}
   </section>
 }
 
-// These sites do not let other apps collect their jobs, so Waypoint only opens
+// These sites do not let other apps collect their jobs, so Job Point only opens
 // a search there that is already filled in.
 export function searchLinks(profile){
   const roles=rolesOf(profile),role=roles[0]||'AI Engineer',place=words(profile.locations).find(name=>!/^remote$/i.test(name))||'India'
@@ -88,6 +88,14 @@ export function searchLinks(profile){
       ['Uplers','Remote jobs for people in India','https://platform.uplers.com/talent/all-opportunities'],
       ['Crossover','Full-time remote jobs','https://www.crossover.com/jobs'],
       ['Y Combinator, remote','Remote jobs at its startups','https://www.ycombinator.com/jobs/location/remote']
+    ]],
+    gulf:['Jobs in Dubai and the Gulf',[
+      ['LinkedIn, UAE remote','Posted in the last 7 days',linkedin({location:'United Arab Emirates',f_WT:'2',f_TPR:'r604800'})],
+      ['LinkedIn, Dubai','All jobs, last 24 hours',linkedin({location:'Dubai, United Arab Emirates',f_TPR:'r86400'})],
+      ['Naukrigulf','From the makers of Naukri','https://www.naukrigulf.com/'],
+      ['Bayt','The largest job site in the Gulf','https://www.bayt.com/en/uae/jobs/'],
+      ['GulfTalent','Jobs for professionals','https://www.gulftalent.com/uae/jobs'],
+      ['Indeed, UAE',role+' in Dubai','https://ae.indeed.com/jobs?'+query({q:role,l:'Dubai',sort:'date'})]
     ]]
   }
 }
@@ -102,5 +110,5 @@ export function SearchElsewhere({data,show}){
 // The group that belongs to a tab on the Jobs page.
 export function MoreSites({profile,group}){
   const [title,links]=searchLinks(profile)[group]
-  return <section className="card more-sites" aria-label={'More sites for '+title.toLowerCase()}><header className="section-head"><div><h2>More places for {title.replace(/^[A-Z](?=[a-z])/,letter=>letter.toLowerCase())}</h2><p>Waypoint can’t collect jobs from these sites, but they are worth a look.</p></div></header><Links links={links}/></section>
+  return <section className="card more-sites" aria-label={'More sites for '+title.toLowerCase()}><header className="section-head"><div><h2>More places for {title.replace(/^[A-Z](?=[a-z])/,letter=>letter.toLowerCase())}</h2><p>Job Point can’t collect jobs from these sites, but they are worth a look.</p></div></header><Links links={links}/></section>
 }

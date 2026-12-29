@@ -8,7 +8,8 @@ import { applicationTarget,targetKey } from './apply/targets.mjs'
 import { canonical, copies, hash, isPast, keptIds, key, mergeKey, normalize, opening, pastKeys } from './job-key.mjs'
 import { downloadJobFeed } from './feed-input.mjs'
 import { careersJobs, readPublicText } from './employer-pages.mjs'
-import { greenhouseRows, hackerNewsRows, himalayasRows, jobicyRows, pooled, realWorkRows, remoteOkRows, smartRecruitersRows, weWorkRemotelyRows } from './job-sources.mjs'
+import { greenhouseRows, hackerNewsRows, workingNomadsRows, himalayasRows, jobicyRows, pooled, realWorkRows, remoteOkRows, smartRecruitersRows, weWorkRemotelyRows } from './job-sources.mjs'
+import { workdayRows } from './workday.mjs'
 import { openBoards } from '../shared/open-boards.mjs'
 import { experienceFromDescription, experienceRange, indiaLocation, isFreelance, matchesCity, matchesRole, parsePublication, published, reachOf, withinWindow } from '../shared/job-discovery.mjs'
 
@@ -124,6 +125,8 @@ export function saysFullyRemote(description){
 const homeLabel=/\s*\bmay work from home\b.*$/i
 // These need a US citizen or a security clearance, so nobody in India can get them.
 const closedAbroad=text=>/\bU\.?S\.? citizen(?:s|ship)?\b|\bUnited States citizen|\b(?:security|secret|TS\/SCI|public trust) clearance\b|\bU\.?S\.? persons?\b/i.test(text||'')
+// Some jobs in the Gulf are only for its own citizens.
+const gulfCitizens=text=>/\b(?:Emirati|UAE|Saudi|Qatari|Kuwaiti|Bahraini|Omani) (?:nationals?|citizens?)\b|\bemirati[sz]ation\b/i.test(text||'')
 const asksForPermit=text=>/\b(?:authori[sz](?:ed|ation)|eligib(?:le|ility)|right|permit(?:ted)?) to (?:legally )?work (?:lawfully )?(?:in|for any (?:US )?employer in) the (?:U\.?S|United States)|\bUS work authori[sz]ation|\bgreen card\b|\b(?:not|unable to|cannot|can['’]?t|no) (?:\w+ ){0,3}(?:visa )?sponsor/i.test(text||'')
 const isInternship=title=>/\bintern(?:s|ships?)?\b/i.test(title||'')
 export function match(job, profile) {
@@ -169,7 +172,7 @@ export function match(job, profile) {
   // Someone who already works is not looking for an internship.
   const internship=exp>=1&&(isInternship(job.title)||/\bintern/i.test(job.type||''))&&!titles.some(isInternship)
   // Most US jobs need somebody who lives and may work there.
-  const abroad=reachOf(job)==='us',closed=abroad&&closedAbroad(job.description),permit=abroad&&!closed&&(job.permit===true||asksForPermit(job.description))
+  const reach=reachOf(job),gulf=reach==='gulf',abroad=gulf||reach==='us',closed=gulf?gulfCitizens(job.title+' '+job.description):abroad&&closedAbroad(job.description),permit=abroad&&!closed&&(job.permit===true||asksForPermit(job.description))
   const relevant=!internship&&!closed&&(similarity>=0.6||(!titles.length&&matched.length>=2))
   // A role asking for two or more extra years can be worth a look, but it is
   // never a strong match.
@@ -181,9 +184,9 @@ export function match(job, profile) {
   const limit=closed?20:internship?40:permit?49:abroad&&(shortBy>=2||above)?59:!relevant||abroad?69:shortBy>=2||above?74:unlisted?85:99
   const score = Math.max(0,Math.min(limit,points))
   const good=[...(similarity>=0.65?['Matches your target role']:[]),...(matched.length?['Shared skills · '+matched.slice(0,5).join(', ')]:[]),...(local&&targetCities.length&&!abroad?[job.remoteBasis?'Fully remote, according to the posting':'Within your preferred locations']:[]),...(needed&&profile.experience&&!experienceGap&&exp<=needed.max?[job.experienceBasis==='skill'?'Within the stated skill experience':'Within the stated experience range']:[])]
-  const gaps=[...(closed?['Needs US citizenship or a security clearance']:permit?['Asks for the right to work in the United States']:abroad?['Meant for people who live in the US · ask if they hire from India']:[]),...(internship?['Internship · your profile lists '+exp+' years of work']:[]),...(unlisted?['Experience not listed · check the posting']:[]),...(experienceGap?[(job.experienceBasis==='skill'?'Skill experience asks for ':'Requires ')+job.years+' · your profile lists '+exp+' years']:[]),...(!local?[/^(unspecified)?$/i.test(String(job.location||'').trim())?'Location not listed · check the posting':'Outside your preferred locations'+(job.mayWorkFromHome?' · the board says it may allow work from home':'')]:[]),...(!mode?['Outside your preferred work mode']:[]),...(missing.length?['Skills absent from your profile · '+missing.slice(0,4).join(', ')]:[])]
+  const gaps=[...(closed?[gulf?'Only for citizens of the Gulf states':'Needs US citizenship or a security clearance']:permit?[gulf?'Does not sponsor a work permit':'Asks for the right to work in the United States']:abroad?['Meant for people who live in '+(gulf?'the Gulf':'the US')+' · ask if they hire from India']:[]),...(internship?['Internship · your profile lists '+exp+' years of work']:[]),...(unlisted?['Experience not listed · check the posting']:[]),...(experienceGap?[(job.experienceBasis==='skill'?'Skill experience asks for ':'Requires ')+job.years+' · your profile lists '+exp+' years']:[]),...(!local?[/^(unspecified)?$/i.test(String(job.location||'').trim())?'Location not listed · check the posting':'Outside your preferred locations'+(job.mayWorkFromHome?' · the board says it may allow work from home':'')]:[]),...(!mode?['Outside your preferred work mode']:[]),...(missing.length?['Skills absent from your profile · '+missing.slice(0,4).join(', ')]:[])]
   return { score, relevant, points, ...(permit?{permit}:{}), factors:factors.filter(([,value,max])=>max||value).map(([label,value,max])=>({label,points:Math.round(value),...(max?{max}:{})})),
-    ...(limit<99&&points>limit?{limited:closed?'Capped at 20% because it needs US citizenship or a security clearance.':internship?'Capped at 40% because it is an internship and you already have work experience.':permit?'Capped at 49% because it asks for the right to work in the United States.':relevant&&abroad?'Capped at '+limit+'% because it is meant for people who live in the United States'+(limit<69?' and asks for more experience.':'.'):!relevant?'Capped at 69% because the role differs from your target titles.':shortBy>=2?'Capped at 74% because it asks for at least '+needed.min+' years.':above?'Capped at 74% because senior and lead roles usually ask for more years than you have.':'Capped at 85% because it does not list the experience it needs.'}:{}), matched, missing, blocked, local, mode, good, gaps, tier:score>=75 && local && mode ? 'Strong match':'Broader match',
+    ...(limit<99&&points>limit?{limited:closed?'Capped at 20% because it '+(gulf?'is only for citizens of the Gulf states.':'needs US citizenship or a security clearance.'):internship?'Capped at 40% because it is an internship and you already have work experience.':permit?'Capped at 49% because it '+(gulf?'does not sponsor a work permit.':'asks for the right to work in the United States.'):relevant&&abroad?'Capped at '+limit+'% because it is meant for people who live in '+(gulf?'the Gulf':'the United States')+(limit<69?' and asks for more experience.':'.'):!relevant?'Capped at 69% because the role differs from your target titles.':shortBy>=2?'Capped at 74% because it asks for at least '+needed.min+' years.':above?'Capped at 74% because senior and lead roles usually ask for more years than you have.':'Capped at 85% because it does not list the experience it needs.'}:{}), matched, missing, blocked, local, mode, good, gaps, tier:score>=75 && local && mode ? 'Strong match':'Broader match',
     reasons:[similarity>=0.65 ? 'Role aligns with your target titles' : 'Related role worth comparing',
       matched.length ? matched.length+' matching skill'+(matched.length===1?'':'s') : 'Explore the skills in the listing',
       local && mode && !abroad ? 'Fits your location and work mode' : 'Outside a location or work-mode preference',
@@ -204,7 +207,7 @@ export function dropJobs(state,gone){
   const kept=keptIds(state)
   state.jobs=state.jobs.filter(job=>job.sample||kept.has(job.id)||!gone(job))
 }
-// Waypoint keeps what is recent and fits your profile. A job without a date
+// Job Point keeps what is recent and fits your profile. A job without a date
 // counts from the day it was found, and so does one that you added yourself.
 export const keepChoices=[7,15,30,60,0]
 const targetedBy=profile=>(!profile.demo||!isOwner()||localHelper)&&Boolean((profile.roles||profile.title||'').trim())
@@ -238,12 +241,14 @@ function keepBest(state){
     .sort((a,b)=>b.score-a.score||b.time-a.time).filter(({job})=>{size+=JSON.stringify(job).length;return ++count<=mostJobs&&size<=mostJobText}).map(({job})=>job.id))
   state.jobs=state.jobs.filter(job=>stays(job)||best.has(job.id))
 }
-export function chooseUsRemote(state,on){
-  state.settings.usRemote=on
+export const chooseUsRemote=(state,on)=>chooseAbroad(state,'us',on)
+export const chooseGulfRemote=(state,on)=>chooseAbroad(state,'gulf',on)
+function chooseAbroad(state,reach,on){
+  state.settings[reach+'Remote']=on
   if(on)return
-  dropJobs(state,job=>reachOf(job)==='us')
+  dropJobs(state,job=>reachOf(job)===reach)
   // Switched on again, every list is read at once. Without this they would
-  // still count as checked, and the US jobs would stay away for hours.
+  // still count as checked, and those jobs would stay away for hours.
   if(state.lastSync)state.lastSync.results=state.lastSync.results.map(result=>({...result,basis:''}))
 }
 export function viewJobs(state) {
@@ -357,11 +362,13 @@ function formatRow(row,src){
     ...(parsePublication(row.posted)||{posted:row.updated||'',dateBasis:row.updated?'Last updated':'First seen'}),firstSeen:now(),sample:false}
 }
 const minutes=60000
+// Workday answers only few questions, so one check an hour is all it gets.
+const paces={...openBoards,Workday:{every:60,atMost:60}}
 // How long a finished check stays good. The open boards ask for few checks.
-const goodFor=(type,asked)=>(openBoards[type]?.[asked?'atMost':'every']||5)*minutes
+const goodFor=(type,asked)=>(paces[type]?.[asked?'atMost':'every']||5)*minutes
 // A board page that somebody else needed a moment ago is good enough. Pressing
 // the button asks for a newer one, but not one for each person who presses it.
-const pageAge=(type,asked)=>openBoards[type]?.atMost||(asked?isOwner()?5:20:55)
+const pageAge=(type,asked)=>paces[type]?.atMost||(asked?isOwner()?5:20:55)
 const atOnce=3,newWork=75000
 async function pull(asked=false) {
   const state=read(),began=Date.now()
@@ -369,20 +376,21 @@ async function pull(asked=false) {
   if(!isOwner()&&!targetedBy(state.profile))return {date:now(),results:[],left:0,total:0}
   const before=new Map((state.lastSync?.results||[]).map(result=>[result.id,result]))
   // A new role or region changes what the lists should return.
-  const basis=hash(['2',state.settings.scope,state.settings.usRemote!==false,state.profile.roles||state.profile.title||''].join('|'))
+  const basis=hash(['3',state.settings.scope,state.settings.usRemote!==false,state.settings.gulfRemote!==false,state.profile.roles||state.profile.title||''].join('|'))
   // Try a failed list again soon, but do not let it hold back the others. A
   // board with a limit counts failed checks too.
-  const checked=src=>{const last=before.get(src.id);return last?.basis!==basis?0:(Date.parse(last.date||'')||0)-(last.error&&!openBoards[src.type]?.atMost?4*60*minutes:0)}
+  const checked=src=>{const last=before.get(src.id);return last?.basis!==basis?0:(Date.parse(last.date||'')||0)-(last.error&&!paces[src.type]?.atMost?4*60*minutes:0)}
   // The free server reads only a few lists at a time. Start with the ones that
   // waited longest, and leave the rest for the next check when time runs out.
   // Somebody who asked for new jobs waits for the boards, so those go first.
-  const board=src=>Number(asked&&Boolean(openBoards[src.type]))
+  // Workday is slow on purpose, so it goes last.
+  const board=src=>src.type==='Workday'?-1:Number(asked&&Boolean(openBoards[src.type]))
   const due=state.sources.filter(src=>src.enabled&&Date.now()-checked(src)>goodFor(src.type,asked)).sort((a,b)=>board(b)-board(a)||checked(a)-checked(b))
   const targeted=targetedBy(state.profile)
   const fit=title=>targeted?roleFit({title},state.profile):Number(matchesRole({title},'ai'))
   const results=(await pooled(due,atOnce,async src=>{
     if(Date.now()-began>newWork)return null
-    return {date:now(),basis,...await pagesWithin(pageAge(src.type,asked),()=>readSource(state,src,{targeted,fit}),{strict:Boolean(openBoards[src.type]?.atMost)})}
+    return {date:now(),basis,...await pagesWithin(pageAge(src.type,asked),()=>readSource(state,src,{targeted,fit}),{strict:Boolean(paces[src.type]?.atMost)})}
   })).filter(Boolean)
   const updated=results.filter(r=>!r.error)
   if(otherWork(state.profile))for(const {jobs} of updated)for(const job of jobs)job.skills=getSkills(job.title+' '+job.description,allSkills)
@@ -430,12 +438,13 @@ async function pull(asked=false) {
 }
 async function readSource(state,src,{targeted,fit}){
   const local=location=>state.settings.scope==='All'||indiaLocation(location)
-  // Remote jobs abroad, for your roles only: open to everybody, or in the US.
-  const us=state.settings.usRemote!==false
+  // Remote jobs abroad, for your roles only: open to everybody, in the US, or in
+  // Dubai and the rest of the Gulf.
+  const us=state.settings.usRemote!==false,gulf=state.settings.gulfRemote!==false
   const other=otherWork(state.profile),wanted=other?split(state.profile.roles||state.profile.title).slice(0,3):undefined
-  const abroad=row=>{const reach=reachOf(row);return (reach==='world'||us&&reach==='us')&&fit(row.title)>=0.6}
+  const abroad=row=>{const reach=reachOf(row);return (reach==='world'||us&&reach==='us'||gulf&&reach==='gulf')&&fit(row.title)>=0.6}
   try {
-    if(['Greenhouse','SmartRecruiters'].includes(src.type)||openBoards[src.type]){
+    if(['Greenhouse','SmartRecruiters','Workday'].includes(src.type)||openBoards[src.type]){
       const saved=new Map(state.jobs.filter(job=>job.sourceId===src.id&&!job.sample).map(job=>[String(job.platformId),job]))
       const newest=(a,b)=>(Date.parse(b.posted||b.updated)||0)-(Date.parse(a.posted||a.updated)||0)
       const kept=keptIds(state),limit=oldest(state)
@@ -452,9 +461,9 @@ async function readSource(state,src,{targeted,fit}){
         if(openBoards[src.type]){
           total=read
           for(const row of mine)row.location=placeInTitle(row)
-          // The two groups do not take each other's place in the list.
-          const group=places=>mine.filter(row=>(other||isJobTitle(row.title))&&places.includes(reachOf(row))&&!(reachOf(row)==='us'&&closedAbroad(row.description))).slice(0,60)
-          return [...group(['home','world']),...(us?group(['us']):[])]
+          // The groups do not take each other's place in the list.
+          const group=places=>mine.filter(row=>(other||isJobTitle(row.title))&&places.includes(reachOf(row))&&!(reachOf(row)==='us'&&closedAbroad(row.description))&&!(reachOf(row)==='gulf'&&gulfCitizens(row.title+' '+row.description))).slice(0,60)
+          return [...group(['home','world']),...(us?group(['us']):[]),...(gulf?group(['gulf']):[])]
         }
         const home=named.filter(row=>local(row.location))
         total=home.length
@@ -463,10 +472,10 @@ async function readSource(state,src,{targeted,fit}){
         return [...suited.slice(0,src.focused||src.type==='SmartRecruiters'?60:350),...away]
       }
       let partial=false
-      const options={keep,fit,us,incomplete:()=>{partial=true},junior:Number(state.profile.experience)<3,saved:id=>saved.get(String(id))}
+      const options={keep,fit,us,gulf,incomplete:()=>{partial=true},junior:Number(state.profile.experience)<3,saved:id=>saved.get(String(id))}
       const roles=targeted?split(state.profile.roles||state.profile.title):['AI Engineer']
       const readers={Greenhouse:()=>greenhouseRows(src.slug,options),SmartRecruiters:()=>smartRecruitersRows(src.slug,options),Himalayas:()=>himalayasRows(roles,options),
-        WeWorkRemotely:()=>weWorkRemotelyRows(options),RemoteOK:()=>remoteOkRows(options),Jobicy:()=>jobicyRows(options),RealWork:()=>realWorkRows(options),HackerNews:()=>hackerNewsRows(options)}
+        WeWorkRemotely:()=>weWorkRemotelyRows(options),RemoteOK:()=>remoteOkRows(options),Jobicy:()=>jobicyRows(options),RealWork:()=>realWorkRows(options),HackerNews:()=>hackerNewsRows(options),WorkingNomads:()=>workingNomadsRows(options),Workday:()=>workdayRows(src.slug,{...options,roles})}
       const rows=await readers[src.type]()
       const jobs=rows.map(row=>formatRow(row,src))
       return {id:src.id,company:src.company,jobs,...(partial?{partial}:{}),count:jobs.length,total,recent:jobs.filter(job=>withinWindow(job)).length}

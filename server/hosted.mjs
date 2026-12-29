@@ -17,7 +17,7 @@ function equal(a,b){
 
 export function hostedLink(){
   const settings=config()
-  if(!settings)throw Error('A hosted Waypoint address has not been configured.')
+  if(!settings)throw Error('A hosted Job Point address has not been configured.')
   const now=Date.now()
   for(const [code,expiry] of links)if(expiry<=now)links.delete(code)
   const code=randomBytes(24).toString('hex')
@@ -49,6 +49,6 @@ export function hostedAccess(req,res,next){
   if(req.method==='OPTIONS')res.sendStatus(204)
   else if(req.path==='/api/hosted/pair'&&req.method==='POST')next()
   else if(equal(req.get('authorization'),'Bearer '+settings.token))next()
-  else res.status(401).json({error:'Connect this browser to your local Waypoint workspace.'})
+  else res.status(401).json({error:'Connect this browser to your local Job Point workspace.'})
   return true
 }

@@ -68,7 +68,7 @@ export async function ashbySubmit(id,approved){
   body.set('jobPostingId',idstr)
   body.set('allowSubmissionForUnpublishedJobPosting','false')
   body.set('applicationForm',JSON.stringify({fieldSubmissions:fields}))
-  body.set(attachmentName,new Blob([pdf],{type:'application/pdf'}),'Waypoint-resume.pdf')
+  body.set(attachmentName,new Blob([pdf],{type:'application/pdf'}),'Job-Point-resume.pdf')
   change(state=>{
     const live=data(state,id)
     if(JSON.stringify([live.target,live.resume.text,live.resume.fileHash,live.p,live.app.questions])!==JSON.stringify([item.target,item.resume.text,item.resume.fileHash,item.p,item.app.questions]))throw Error('The application changed since review.')

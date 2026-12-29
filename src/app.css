@@ -1,4 +1,4 @@
-/* Waypoint's stylesheet: foundations, shared pieces, then each page. Only the
+/* Job Point's stylesheet: foundations, shared pieces, then each page. Only the
    welcome page has its own, welcome.css. */
 :root{
   --paper:#faf8f3;--card:#fff;--sunk:#f4f1e9;--ink:#15231c;--text:#3b4841;--muted:#5f6b64;--line:#e8e3d7;--line-2:#d3ccbb;
@@ -257,11 +257,13 @@ details[open]>summary::after{rotate:180deg}
 .hero-search .button{min-height:52px;padding:0 28px;border-radius:18px;background:var(--green);border-color:var(--green);color:#fff}
 .hero-search .button:hover{background:#1b6a50}
 .explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+@media(min-width:1100px){.explore:has(>:nth-child(5)){grid-template-columns:repeat(5,1fr)}}
 .explore button{position:relative;display:grid;align-content:start;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px;padding:20px 22px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);text-align:left;transition:box-shadow .25s var(--ease),border-color .25s,translate .25s var(--ease)}
 .explore button:hover{box-shadow:var(--lift);border-color:var(--line-2);translate:0 -2px}
 .explore-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--green-soft);color:var(--green)}
 .explore [data-view=world] .explore-icon{background:#d6eef7;color:#0f5a76}
 .explore [data-view=us] .explore-icon{background:var(--amber-soft);color:var(--amber)}
+.explore [data-view=gulf] .explore-icon{background:#fbe3dc;color:#93402a}
 .explore [data-view=freelance] .explore-icon{background:#e3e4fe;color:#3a3cae}
 .explore b{grid-row:1;grid-column:2;justify-self:end;font:500 34px/1 var(--serif);letter-spacing:-.02em}
 .explore button>span:nth-child(2){grid-column:1/-1;margin-top:12px}
@@ -271,6 +273,11 @@ details[open]>summary::after{rotate:180deg}
 .home-side{display:grid;gap:20px;position:sticky;top:96px}
 .home-side .button{width:100%;margin-top:18px}
 .home-side .quiet{text-align:center;margin-top:12px}
+.auto-rules{list-style:disc;padding-left:20px;display:grid;gap:6px}
+.auto-state{margin-left:auto;color:var(--muted)}
+.auto-state.on{color:var(--green);font-weight:500}
+.card[aria-labelledby=home-auto] .quiet{text-align:left}
+.home-side dialog .button{width:auto;margin-top:0}
 .todo{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .todo li{display:flex;align-items:center;gap:16px;padding:18px 22px}
 .todo li+li{border-top:1px solid var(--line)}

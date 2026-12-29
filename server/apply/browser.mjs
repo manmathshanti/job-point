@@ -31,7 +31,7 @@ export function currentBrowser(){return isOwner()?active:undefined}
 export const closeBrowser=()=>active?.close()
 
 export async function applicationBrowser(){
-  if(!isOwner())throw Error('Waypoint cannot fill in this form for you. Open the posting and apply there.')
+  if(!isOwner())throw Error('Job Point cannot fill in this form for you. Open the posting and apply there.')
   if(process.env.WAYPOINT_BROWSER_ENABLED==='0')throw Error('Automatic browser actions are unavailable on this engine. Open the posting in your current browser profile.')
   if(!opening)opening=(async()=>{
     await mkdir(sourcePath,{recursive:true,mode:0o700})
@@ -48,7 +48,7 @@ export async function applicationBrowser(){
   })().catch(error=>{
     opening=undefined
     if(cloudMode)console.error('Cloud Chromium launch failed:',error.message.split('\n')[0])
-    throw Error(cloudMode?'The cloud browser could not start. Check the worker installation and retry.':'Waypoint could not start its embedded browser session. Install Google Chrome and retry. '+error.message.split('\n')[0])
+    throw Error(cloudMode?'The cloud browser could not start. Check the worker installation and retry.':'Job Point could not start its embedded browser session. Install Google Chrome and retry. '+error.message.split('\n')[0])
   })
   return opening
 }

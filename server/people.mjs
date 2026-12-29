@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path'
 import { change, database, forget, newcomer, now, read } from './store.mjs'
 import { asOwner, asPerson, isOwner, online, owner, person } from './person.mjs'
 
-// The people who use this Waypoint besides its owner. Each signs in with their
+// The people who use this Job Point besides its owner. Each signs in with their
 // own Google account and has a workspace that nobody else can open.
 const day=864e5
 export const mostPeople=Math.max(0,Number(process.env.WAYPOINT_MOST_PEOPLE)||50)
@@ -26,7 +26,7 @@ export function peopleReport(){
   return {possible:canHavePeople,open,contact,most:mostPeople,people:canHavePeople?count().get().n:0,active:canHavePeople?active().get(since(7*day)).n:0}
 }
 export function openHouse({open,contact}){
-  if(!canHavePeople)throw Error('Other people can only join a Waypoint on a server with its own database.')
+  if(!canHavePeople)throw Error('Other people can only join a Job Point on a server with its own database.')
   change(state=>{
     if(open&&!state.google)throw Error('Connect your own Google account first.')
     if(open&&!contact)throw Error('Enter an e-mail address that people can write to.')
@@ -40,10 +40,10 @@ export function personFor({id:google,email,verified}){
   if(google===setup.google?.id)return owner
   const back=canHavePeople&&find().get(google)
   if(back)return back.id
-  if(!setup.open)throw Error('Waypoint is closed to new people right now. If you already have a Waypoint, choose the Google account that you used for it.')
+  if(!setup.open)throw Error('Job Point is closed to new people right now. If you already have a Job Point, choose the Google account that you used for it.')
   if(!email||!verified)throw Error('Google has not confirmed the e-mail address of this account.')
-  // The server is small. Better a clear answer than a slow Waypoint for everybody.
-  if(count().get().n>=mostPeople)throw Error('Waypoint is full right now. Please try again later.')
+  // The server is small. Better a clear answer than a slow Job Point for everybody.
+  if(count().get().n>=mostPeople)throw Error('Job Point is full right now. Please try again later.')
   if(joinedSince().get(since(day)).n>=Math.max(20,mostPeople/2))throw Error('Many people joined today. Please try again tomorrow.')
   const id=randomUUID(),at=now()
   together(()=>{

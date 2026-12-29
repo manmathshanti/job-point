@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { helperVersion, isOlderVersion } from '../shared/helper-version.mjs'
 
-test('the Helper only talks to Waypoint on this computer and to the job boards',()=>{
+test('the Helper only talks to Job Point on this computer and to the job boards',()=>{
   const manifest=JSON.parse(readFileSync('extension/manifest.json','utf8'))
   expect(manifest.version).toBe(helperVersion)
   for(const address of [...manifest.host_permissions,...manifest.content_scripts.flatMap(script=>script.matches)])expect(address).toMatch(/^http:\/\/(localhost:4317|127\.0\.0\.1:(4317|11434))\/\*$/)

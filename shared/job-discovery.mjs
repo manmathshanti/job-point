@@ -77,17 +77,19 @@ export function indiaLocation(location){
 const everywhere=/\b(?:worldwide|world[- ]wide|global(?:ly)?|anywhere(?!\s+(?:in|within)\s+(?!the world))|any ?time ?zone)\b/i
 const asia=/\b(?:apac|asia(?:[- ]pacific)?)\b/i
 const unitedStates=/\b(?:United States|USA?|North America|Americas)\b|\bU\.S\.|\b(?:united states|UNITED STATES|usa|north america)\b/
+const emirates=/\b(?:United Arab Emirates|UAE|Dubai|Abu Dhabi|Sharjah)\b|\bU\.A\.E\./i,middleEast=/\b(?:Middle East|MENA|GCC|Gulf countries|Gulf region)\b/i
 export function openTo(place){
   const text=String(place||'')
-  return indiaLocation(text)?'India':everywhere.test(text)?'Worldwide':asia.test(text)?'Asia':unitedStates.test(text)?'United States':''
+  return indiaLocation(text)?'India':everywhere.test(text)?'Worldwide':asia.test(text)?'Asia':unitedStates.test(text)?'United States':emirates.test(text)?'United Arab Emirates':middleEast.test(text)?'Middle East':''
 }
 // 'home': in India or open to India. 'world': remote for people anywhere.
 // 'us': remote, but meant for people who live in the United States.
+// 'gulf': remote, but meant for people who live in Dubai or elsewhere in the Gulf.
 export function reachOf(job){
   const place=openTo(job.location)
   if(place==='India')return 'home'
   if(job.mode!=='Remote'&&!/\bremote\b|\bworldwide\b/i.test(job.location||''))return ''
-  return place==='United States'?'us':place?'world':''
+  return place==='United States'?'us':place==='United Arab Emirates'||place==='Middle East'?'gulf':place?'world':''
 }
 // Paid by project or by contract instead of a permanent job.
 export const isFreelance=job=>/\b(?:contract(?:or)?|freelance|temporary)\b/i.test(job.type||'')||

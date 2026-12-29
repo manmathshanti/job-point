@@ -141,7 +141,7 @@ test('a question about sponsorship is never answered with your right to work',as
     expect(await ask('What is your work authorization?')).toMatchObject({value:'Yes, authorized to work in India',origin:'Profile'})
   }finally{await request.patch('/api/profile',{data:{workAuthorization:profile.workAuthorization||''}})}
 })
-test('another website cannot show Waypoint in a frame',async({page,request})=>{
+test('another website cannot show Job Point in a frame',async({page,request})=>{
   const headers=(await request.get('/')).headers()
   expect(headers).toMatchObject({'x-frame-options':'DENY','content-security-policy':"frame-ancestors 'none'"})
   const address=new URL((await request.get('/api/health')).url()).origin

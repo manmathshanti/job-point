@@ -20,7 +20,7 @@ export async function reloadWhenUpdated(idle){
   return true
 }
 
-// Open Waypoint pages lose their link to the Helper when it reloads. Give them
+// Open Job Point pages lose their link to the Helper when it reloads. Give them
 // a new one, so that nobody has to reload the page. Helpers before 2.4.0 leave
 // a listener behind that would answer first with an error, so reload once then.
 export async function reconnectPages({previousVersion}={}){

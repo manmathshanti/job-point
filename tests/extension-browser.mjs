@@ -19,7 +19,7 @@ export const executablePath=chromiumPath()
 
 // Starts Chromium with a copy of the extension. A local HTTPS server answers
 // for every outside address, so a test can never reach a real job board. A
-// plain one stands in for a Waypoint on this computer, on port 4317.
+// plain one stands in for a Job Point on this computer, on port 4317.
 // Playwright's own request routing is not used for these sites, because it
 // misses the first load of a tab that an extension opens. Playwright also
 // attaches to each new tab and can hold its first page until the Helper's

@@ -1,4 +1,4 @@
-// The Helper can click Apply and still get no clear answer. Waypoint then looks
+// The Helper can click Apply and still get no clear answer. Job Point then looks
 // on the board by itself, so that nobody has to press "Check on Naukri".
 import { test, expect } from '@playwright/test'
 
@@ -15,7 +15,7 @@ const fakeHelper=answers=>{
     if(type==='CHECK_APPLICATION')reply({type:'CONNECT_RESULT',...answers.check})
   })
 }
-const unclear={state:'Unconfirmed',clicked:true,message:'Naukri opened another page after Apply, and Waypoint found no answer there.'}
+const unclear={state:'Unconfirmed',clicked:true,message:'Naukri opened another page after Apply, and Job Point found no answer there.'}
 const applied={state:'Submitted',receipt:'Shown on the posting: Applied'}
 async function setup(request,id){
   await request.patch('/api/profile',{data:{name:'Ada Example',title:'AI Engineer',roles:'AI Engineer',email:'ada@example.test'}})
@@ -42,7 +42,7 @@ test('an unclear result is looked up at once and shown as sent',async({page,requ
   // Each step is written down once.
   expect(saved.events.filter(event=>event.text.includes('found no answer there'))).toHaveLength(1)
 })
-test('an unclear application from before is looked up when Waypoint opens',async({page,request})=>{
+test('an unclear application from before is looked up when Job Point opens',async({page,request})=>{
   const {job,appId,app}=await setup(request,'121226000862')
   const begun=await (await request.post('/api/applications/start',{data:{jobId:job.id,approved:true,helper:true,protocol:2}})).json()
   await request.post('/api/applications/'+appId+'/helper-result',{data:{attempt:begun.attempt,...unclear}})
@@ -60,7 +60,7 @@ test('a check that settles nothing is not repeated at once',async({page,request}
   await page.goto('/applications?id='+appId)
   await expect.poll(()=>checks(page),{timeout:15000}).toBe(1)
   await expect(page.locator('.apply-panel')).toContainText('do not apply again yet')
-  await expect(page.locator('.apply-panel')).toContainText(/Waypoint looks on Naukri again by itself at \d{1,2}:\d\d/)
+  await expect(page.locator('.apply-panel')).toContainText(/Job Point looks on Naukri again by itself at \d{1,2}:\d\d/)
   await page.waitForTimeout(5000)
   expect(await checks(page)).toBe(1)
   expect((await app()).status).toBe('Unconfirmed')

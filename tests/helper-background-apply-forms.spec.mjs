@@ -150,7 +150,7 @@ const simple=(name,after,before='')=>{
 }
 let helper,page,notes
 const pages=({hostname,pathname,searchParams})=>{
-  if(hostname==='localhost')return '<h1>Waypoint</h1>'
+  if(hostname==='localhost')return '<h1>Job Point</h1>'
   if(pathname==='/note'){notes.push({kind:searchParams.get('kind'),hidden:searchParams.get('visibility')==='hidden',data:JSON.parse(searchParams.get('data'))});return 'ok'}
   if(pathname==='/myapply/saveApply')return '<h1>Thanks</h1><p>You have successfully applied to</p><p>AI Engineer</p>'
   if(pathname==='/job/applied')return '<title>Job Applied</title><p>Your application has been submitted successfully!</p>'

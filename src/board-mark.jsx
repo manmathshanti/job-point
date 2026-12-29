@@ -13,7 +13,8 @@ const appearances={
   RemoteOK:['ok','#e5e8ee','#2c3850'],
   Jobicy:['J','#e3e4fe','#3a3cae'],
   RealWork:['rw','#e5f1cc','#446010'],
-  HackerNews:['Y','#ffe2cb','#a34008']
+  HackerNews:['Y','#ffe2cb','#a34008'],
+  WorkingNomads:['wn','#dcefe9','#1d5a4a']
 }
 const ids={Naukri:'naukri',Foundit:'foundit',Instahyre:'instahyre',Hirist:'hirist','IIM Jobs':'iimjobs',...Object.fromEntries(Object.entries(openBoards).map(([id,board])=>[board.name,id]))}
 export function BoardMark({id,size=''}){

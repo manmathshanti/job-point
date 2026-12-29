@@ -13,7 +13,7 @@ export async function helperModel(){
   const status=await helperMessage('LOCAL_MODEL',{},5000)
   return status?.ok?status.model:''
 }
-// Which model Waypoint can use. A Waypoint server on this computer has its own.
+// Which model Job Point can use. A Job Point server on this computer has its own.
 export async function findModel(){
   if(!isCloud)return fetchModel()
   const model=await helperModel()

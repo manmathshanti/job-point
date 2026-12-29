@@ -16,7 +16,7 @@ export function nextListCheck(state,at=Date.now(),quiet=45000){
   return wait+(clock<2*minute?2*minute-clock:clock>58*minute?hour-clock+2*minute:0)
 }
 // The free server sleeps when nobody uses it and has no clock of its own. The
-// Helper wakes it every hour with the boards' jobs, and an open Waypoint page
+// Helper wakes it every hour with the boards' jobs, and an open Job Point page
 // keeps it awake, so both of them call this.
 const plans=new Map()
 export function planListCheck({after=false}={}){

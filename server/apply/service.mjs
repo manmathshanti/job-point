@@ -25,7 +25,7 @@ async function getSession(id,target,existingOnly=false){
   if(session && !session.page.isClosed() && targetKey(session.target)===targetKey(target)){
     return session
   }
-  if(existingOnly)throw Error('The Waypoint Chrome tab is closed. Reopen the application and review it again.')
+  if(existingOnly)throw Error('The Job Point Chrome tab is closed. Reopen the application and review it again.')
   const browser=await applicationBrowser()
   const reusable=browser.pages().find(p=>p.url()==='about:blank' && ![...sessions.values()].some(s=>s.page===p))
   const page=reusable||await browser.newPage()
@@ -154,7 +154,7 @@ export async function continueApplication(id,{confirmResume=false,reopen=false}=
       await heading.or(gate).first().waitFor({state:'visible',timeout:10000}).catch(()=>{})
       result=await progression(session.page,item.target,session.packet,session,text=>progress(id,item.target.provider,text))
     } catch (error) {
-      return {portal:setPortal(id,item.target,{state:'Review in Chrome',message:session.page.isClosed()?'The Waypoint Chrome tab closed. Reopen the application to continue.':'The form changed or did not respond to the last safe step. Review the current page in Chrome and continue.'})}
+      return {portal:setPortal(id,item.target,{state:'Review in Chrome',message:session.page.isClosed()?'The Job Point Chrome tab closed. Reopen the application to continue.':'The form changed or did not respond to the last safe step. Review the current page in Chrome and continue.'})}
     }
     if(result.state==='Ready for approval'){
       const value=randomBytes(24).toString('base64url')
@@ -202,7 +202,7 @@ export async function submitApplication(id,approval){
     }
     let result
     try { result=await submissionResult(session.page,item.target,form,grant.action) }
-    catch { result={state:'Unconfirmed',message:'Waypoint lost the result after submitting. Check the employer portal before retrying.'} }
+    catch { result={state:'Unconfirmed',message:'Job Point lost the result after submitting. Check the employer portal before retrying.'} }
     return {portal:finalize(id,item.target,result,item.resume,session)}
   })
 }
@@ -214,7 +214,7 @@ export async function focusApplication(id){
 export function applicationBrowserPage(id){
   if(running.has(id))throw Error('Wait for the current application step to finish.')
   const session=sessions.get(id)
-  if(!session||session.page.isClosed())throw Error('Open the application form from Waypoint first.')
+  if(!session||session.page.isClosed())throw Error('Open the application form from Job Point first.')
   return session.page
 }
 
@@ -240,23 +240,27 @@ function connectionRequired(state,app,target){
   const connection=state.boardConnections?.[board]
   if(connection?.status==='connected'&&connection.connectionMode!=='chrome-profile')return null
   if(connection?.status==='connected'&&connection.connectionMode==='chrome-profile'){
-    const portal=setPortal(app.id,target,{state:'Apply on job board',message:'Waypoint Helper will apply from your connected Chrome profile; the cloud engine cannot use that profile’s login.'})
+    const portal=setPortal(app.id,target,{state:'Apply on job board',message:'Job Point Helper will apply from your connected Chrome profile; the cloud engine cannot use that profile’s login.'})
     return {appId:app.id,next:'site',url:target.url,state:portal.state,message:portal.message}
   }
-  const message='Connect '+target.provider+' directly to Waypoint to finish this application.'
+  const message='Connect '+target.provider+' directly to Job Point to finish this application.'
   const portal=setPortal(app.id,target,{state:'Connection needed',message})
   return {appId:app.id,next:'connect',board,state:portal.state,message:portal.message}
 }
 const starting=new Set()
 // Reserve a posting across tabs and restarts before letting Chrome click Apply.
 // A lost result must remain reviewable, never eligible for an automatic retry.
-function beginHelperAttempt(id,board){
+function beginHelperAttempt(id,board,auto){
   return change(state=>{
     const {app,target}=current(state,id,true)
     if(!approvedStages.includes(app.status)||app.portal?.state==='Already applied')throw Error('Review the previous application first.')
     const attempt=randomBytes(16).toString('hex')
     app.helperAttempt=digest(attempt)
     delete app.settledAttempt
+    if(auto){
+      app.autoAt=now()
+      note(app,'Auto-apply chose this job')
+    }
     app.status='Unconfirmed'
     updateResult(app,target,{state:'Unconfirmed',message:'Waiting for a receipt from '+target.provider+'. If interrupted, check the board before retrying.'})
     return {appId:id,board,attempt,next:'helper',url:target.url}
@@ -312,6 +316,8 @@ export function finishHelperAttempt(id,result){
     if(status==='Unconfirmed'&&result.clicked!==false)app.clickedAt=now()
     else delete app.clickedAt
     if(status==='Submitted')app.receipt=receipt
+    // Nobody was watching this one.
+    if(app.autoAt&&status==='Submitted')notify(state,'Auto-apply sent an application',state.jobs.find(job=>job.id===app.jobId).title+' · '+target.provider,'Applications')
     const portal=updateResult(app,target,{state:result.state==='Unavailable'?'Unavailable':status,message,questions})
     return {appId:id,state:portal.state,message,questions}
   })
@@ -351,7 +357,7 @@ export function recordBoardCheck(id,result){
     return {appId:id,state:app.portal?.state||app.status,status:app.status,message:app.events.at(-1)?.text||message}
   })
 }
-export async function startJobApplication(jobId,{helper=false,protocol}={}){
+export async function startJobApplication(jobId,{helper=false,protocol,auto=false}={}){
   // Two people can apply to the same job at the same time.
   const own=mine(jobId)
   if(starting.has(own))throw Error('This application is already opening.')
@@ -363,7 +369,8 @@ export async function startJobApplication(jobId,{helper=false,protocol}={}){
     if(!job||!target||job.sample||job.archived||state.hidden.includes(jobId)||match(job,state.profile).blocked)throw Error('This posting is unavailable. It may be closed or hidden.')
     const linkedBoard=connectId[target.provider]
     const helperConnected=helper&&linkedBoard&&state.boardConnections?.[linkedBoard]?.status==='connected'&&state.boardConnections[linkedBoard]?.connectionMode==='chrome-profile'
-    if(helper&&protocol===2&&!helperConnected)throw Error('Connect this board with Waypoint Helper in the current Chrome profile.')
+    if(helper&&protocol===2&&!helperConnected)throw Error('Connect this board with Job Point Helper in the current Chrome profile.')
+    if(auto&&!(helperConnected&&protocol===2))throw Error('Auto-apply needs a board that is connected with Job Point Helper.')
     if(!helperConnected)requireBrowserAutomation()
     const app=queue(jobId)
     if(!approvedStages.includes(app.status)||['Already applied','Unconfirmed','Submitted'].includes(app.portal?.state))return {appId:app.id,state:app.status,message:'Open the existing application.'}
@@ -371,7 +378,7 @@ export async function startJobApplication(jobId,{helper=false,protocol}={}){
       setPortal(app.id,target,{state:'Needs input',message:'Save your name and email in your profile to continue this application.'})
       return {appId:app.id,next:'profile'}
     }
-    if(helperConnected&&protocol===2)return beginHelperAttempt(app.id,linkedBoard)
+    if(helperConnected&&protocol===2)return beginHelperAttempt(app.id,linkedBoard,auto)
     const blocked=connectionRequired(state,app,target)
     if(blocked)return blocked
     if(!nativeBoard(target.provider)&&!app.resumeId){
@@ -402,7 +409,7 @@ export async function applySelected(jobIds){
   const jobs=ids.map(id=>{
     const job=state.jobs.find(item=>item.id===id)
     const target=targetForJob(job)
-    if(!job || !target || job.sample || job.archived || state.hidden.includes(id) || match(job,state.profile).blocked)throw Error('Waypoint cannot apply to one of the selected jobs. It may be closed or hidden.')
+    if(!job || !target || job.sample || job.archived || state.hidden.includes(id) || match(job,state.profile).blocked)throw Error('Job Point cannot apply to one of the selected jobs. It may be closed or hidden.')
     return {job,target,score:match(job,state.profile).score}
   }).sort((a,b)=>b.score-a.score)
   runningBatch=true

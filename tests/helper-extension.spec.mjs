@@ -11,7 +11,7 @@ test('the installed Helper reads every feed once per posting and reports its cov
   const visited=[],levels=new Set()
   const {context,close,worker:start}=await openHelper(baseURL,({hostname,pathname,search})=>{
     // The live site sends the saved profile to the Helper.
-    if(hostname==='localhost')return '<h1>Waypoint</h1>'
+    if(hostname==='localhost')return '<h1>Job Point</h1>'
     if(!hostname.endsWith('iimjobs.com')||pathname==='/favicon.ico')return
     // Real boards keep ads and trackers loading long after the results show.
     if(pathname==='/never-finishes.png')return null

@@ -16,7 +16,7 @@ const note=`const note=kind=>fetch('/note?kind='+kind)`
 const react=`const put=(el,props)=>{el['__reactFiber$x1']={memoizedProps:{},return:{memoizedProps:props}}}`
 const steps=`<section class="application-status" aria-label="Your application status"><h2 class="application-status__title">Your application status</h2><p class="application-status__label">Applied <span class="application-status__date">(22 Dec 2026)</span></p><p class="application-status__label">Application sent <span class="application-status__date">(22 Dec 2026)</span></p><p class="application-status__label">Recruiter response(awaited)</p></section>`
 // Foundit's page data says "no quick apply" for this job although it has the
-// button, exactly like the posting that Waypoint could not confirm.
+// button, exactly like the posting that Job Point could not confirm.
 const foundit=(id,status,after)=>`<title>Python AI Engineer - Example</title><div id="jdPageHeader" class="jobMainInfoCard"><h1>Python AI Engineer</h1><p>Example</p><div id="applyJobDiv">${status}</div></div><div id="steps"></div><div id="global"></div>
   <script>self.data="{\\"jobId\\":\\"python-ai-engineer-example-india-${id}\\",\\"quickApplyJob\\":0}"</script><script>${note}
   const applied=text=>document.querySelector('#applyJobDiv').innerHTML='<div class="job-applied-status"><span class="job-applied-status__text">'+text+'</span></div>'
@@ -39,7 +39,7 @@ const streamed=`<main><div id="B:2"></div></main><div hidden id="S:2"><div class
   <script>window.$RB=[[document.getElementById('B:2'),document.getElementById('S:2')]];window.$RV=list=>{window.$RT=performance.now();for(const [to,from] of list){to.replaceChildren(...from.childNodes);from.remove();fetch('/uncovered')}list.length=0};requestAnimationFrame(window.$RV.bind(null,window.$RB))</script>`
 let signedIn=false,uncovered=0,helper,page,clicks=0,saved=[],refuse=false,refused=0
 const site=({hostname,pathname},body)=>{
-  if(hostname==='localhost')return '<h1>Waypoint</h1>'
+  if(hostname==='localhost')return '<h1>Job Point</h1>'
   if(hostname===engineHost){
     if(pathname!=='/api/chrome/applied')return {status:404,body:'{}'}
     const sent=JSON.parse(body)
@@ -104,7 +104,7 @@ test('applied jobs are collected from every board, and again after you visited o
   expect(uncovered).toBe(1)
   expect(saved.find(item=>item.board==='foundit').jobs).toEqual([expect.objectContaining({id:'70410009',title:'Python AI Engineer',company:'Example',external:false})])
   saved=[]
-  // Without a visit to a board, opening Waypoint reads nothing.
+  // Without a visit to a board, opening Job Point reads nothing.
   await helper.open('http://localhost:4317/')
   await new Promise(resolve=>setTimeout(resolve,1500))
   expect(saved).toEqual([])

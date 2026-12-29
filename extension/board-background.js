@@ -22,7 +22,7 @@ const running=new Set()
 const temporary=new Set()
 const scans=new Map()
 const applying=new Map()
-// Tabs in which Waypoint has clicked Apply, and the applications in progress.
+// Tabs in which Job Point has clicked Apply, and the applications in progress.
 const clicked=new Set(),active=new Set()
 const alarmName='waypoint-board-refresh'
 const boardStarts={naukri:'https://www.naukri.com/mnjuser/recommendedjobs',foundit:'https://www.foundit.in/search/ai-ml-jobs',instahyre:'https://www.instahyre.com/candidate/opportunities/',hirist:'https://www.hirist.com/c/ai-ml-jobs',iimjobs:'https://www.iimjobs.com/jobfeed'}
@@ -41,7 +41,7 @@ async function engineAddress(){
 // A board that refuses this browser keeps refusing while requests continue.
 // Leave it alone for a while instead of asking again at the next refresh.
 const pauseMs=3*3600000
-const pausedMessage=(id,until)=>boardNames[id]+' is refusing this Chrome for now. Waypoint will leave it alone until '+
+const pausedMessage=(id,until)=>boardNames[id]+' is refusing this Chrome for now. Job Point will leave it alone until '+
   new Date(until).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.'
 // The free server has little memory, so boards upload one at a time. It can
 // also restart. An import only adds what is missing, so repeating it is safe.
@@ -104,7 +104,7 @@ async function saveApplied(id,rows){
   if(!token)return null
   const response=await upload(await engineAddress()+'/api/chrome/applied',JSON.stringify({board:id,token,jobs:rows}),true)
   const outcome=await response.json().catch(()=>null)
-  if(!response.ok)throw Error(outcome?.error||'Waypoint could not save your '+boardNames[id]+' applications.')
+  if(!response.ok)throw Error(outcome?.error||'Job Point could not save your '+boardNames[id]+' applications.')
   await chrome.storage.local.set({['waypoint-applied-'+id]:Date.now()})
   return outcome
 }
@@ -125,7 +125,7 @@ function syncApplied(id,options={}){
     const saved=await chrome.storage.local.get('waypoint-board-'+id),until=await pausedUntil(id)
     if(!saved['waypoint-board-'+id])return null
     if(until)return {ok:false,error:pausedMessage(id,until)}
-    if(!await chrome.permissions.contains({origins:['https://www.'+boards[id][0]+'/*']}))return {ok:false,error:'Allow Waypoint Helper to read '+boardNames[id]+' in Chrome first.'}
+    if(!await chrome.permissions.contains({origins:['https://www.'+boards[id][0]+'/*']}))return {ok:false,error:'Allow Job Point Helper to read '+boardNames[id]+' in Chrome first.'}
     const tab=await chrome.tabs.create({url:'about:blank',active:false})
     temporary.add(tab.id)
     try{return await appliedFrom(tab.id,id,options)}
@@ -145,7 +145,7 @@ async function syncAllApplied(ids=Object.keys(boards),options){
   }))).filter(Boolean)
 }
 // You opened a posting on a board yourself, so you may have applied there. Look
-// at that board's list once you are back in Waypoint.
+// at that board's list once you are back in Job Point.
 async function noteVisit(tab){
   const id=boardFor(tab.url)
   if(!id||temporary.has(tab.id)||applying.has(tab.id)||!postingPaths[id].test(new URL(tab.url).pathname))return
@@ -182,9 +182,9 @@ async function sync(tab,refresh=false,manual=false,snapshot=null){
   const autoKey='waypoint-auto-'+id
   const stored=await chrome.storage.local.get([tokenKey,pairKey,autoKey])
   const pairing=stored[pairKey]
-  if(!pairing&&(!stored[tokenKey]||!manual&&!stored[autoKey]))return {ok:false,error:'This board is not connected in Waypoint Helper.'}
+  if(!pairing&&(!stored[tokenKey]||!manual&&!stored[autoKey]))return {ok:false,error:'This board is not connected in Job Point Helper.'}
   const origin=new URL(tab.url).origin+'/*'
-  if(!await chrome.permissions.contains({origins:[origin]}))return {ok:false,permissionRequired:true,error:'Allow Waypoint Helper to read '+boardNames[id]+' in Chrome before syncing.'}
+  if(!await chrome.permissions.contains({origins:[origin]}))return {ok:false,permissionRequired:true,error:'Allow Job Point Helper to read '+boardNames[id]+' in Chrome before syncing.'}
   running.add(tab.id)
   try{
     // A scheduled refresh only reloads inactive results tabs. Navigation and
@@ -196,7 +196,7 @@ async function sync(tab,refresh=false,manual=false,snapshot=null){
     if(snapshot.blocked)return {ok:false,error:boardNames[id]+' blocked this browser request. Open its normal results page and try again.'}
     // A pairing code works once, so only a linked board may send again.
     const response=await upload(await engineAddress()+'/api/chrome/import',JSON.stringify({url:tab.url,code:pairing||'',token:pairing?'':stored[tokenKey],snapshot}),!pairing)
-    const outcome=await response.json().catch(()=>({error:'Waypoint returned an unreadable response ('+response.status+').'}))
+    const outcome=await response.json().catch(()=>({error:'Job Point returned an unreadable response ('+response.status+').'}))
     if(response.ok){
       const updates={['waypoint-last-'+id]:{message:outcome.message||'Board connected.',at:Date.now(),ok:true}}
       if(pairing&&outcome.token){updates[tokenKey]=outcome.token;updates[autoKey]=true}
@@ -208,10 +208,10 @@ async function sync(tab,refresh=false,manual=false,snapshot=null){
       await chrome.storage.local.set({['waypoint-last-'+id]:{message:outcome.error||'Finish signing in to '+id+' and reload the page to complete connection.',at:Date.now(),ok:false}})
       return {ok:false,error:outcome.error||'Finish signing in to '+boardNames[id]+' and sync again.'}
     }else if(/reconnect this board/i.test(outcome.error||''))await chrome.storage.local.remove([tokenKey,autoKey])
-    return {ok:false,error:outcome.error||'Waypoint could not sync '+boardNames[id]+'.'}
+    return {ok:false,error:outcome.error||'Job Point could not sync '+boardNames[id]+'.'}
   }catch(error){
-    if(pairing)await chrome.storage.local.set({['waypoint-last-'+id]:{message:'Waypoint could not finish connecting. Reload this signed-in board tab to retry.',at:Date.now(),ok:false}}).catch(()=>{})
-    return {ok:false,error:error.message||'Waypoint could not read this board tab.'}
+    if(pairing)await chrome.storage.local.set({['waypoint-last-'+id]:{message:'Job Point could not finish connecting. Reload this signed-in board tab to retry.',at:Date.now(),ok:false}}).catch(()=>{})
+    return {ok:false,error:error.message||'Job Point could not read this board tab.'}
   }
   finally{running.delete(tab.id)}
 }
@@ -376,18 +376,18 @@ async function runApplication(board,packet,checkOnly){
   try{return await visitPosting(board,packet,checkOnly)}finally{active.delete(id)}
 }
 async function visitPosting(board,packet,checkOnly){
-  // Waypoint stops listening after four minutes, so always answer before that.
+  // Job Point stops listening after four minutes, so always answer before that.
   const end=Date.now()+215000,left=()=>end-Date.now()
   const name=boardNames[board]
   // Nothing was clicked yet when one of these is returned.
   const needsInput=message=>({ok:true,state:'Needs input',message})
   const jobUrl=new URL(packet?.job?.url||'')
   if(boardFor(jobUrl.href)!==board||jobUrl.pathname==='/')throw Error('This posting is not a supported job page for '+name+'.')
-  if(!/[a-z0-9]/i.test(packet.applicationId||''))throw Error('Waypoint did not provide an application ID. Reopen the application from your workspace.')
+  if(!/[a-z0-9]/i.test(packet.applicationId||''))throw Error('Job Point did not provide an application ID. Reopen the application from your workspace.')
   const tokenKey='waypoint-board-'+board
-  if(!(await chrome.storage.local.get(tokenKey))[tokenKey])return needsInput('Connect '+name+' in Waypoint Helper before applying.')
+  if(!(await chrome.storage.local.get(tokenKey))[tokenKey])return needsInput('Connect '+name+' in Job Point Helper before applying.')
   const origins=['https://'+boards[board][0]+'/*','https://www.'+boards[board][0]+'/*']
-  if(!await chrome.permissions.contains({origins}))return needsInput('Allow Waypoint Helper to access '+name+' in Chrome, then retry.')
+  if(!await chrome.permissions.contains({origins}))return needsInput('Allow Job Point Helper to access '+name+' in Chrome, then retry.')
   const jobId=jobUrl.pathname.match(/-(\d+)\/?$/)?.[1]||''
   const samePosting=raw=>{
     if(boardFor(raw)!==board)return false
@@ -469,9 +469,9 @@ async function visitPosting(board,packet,checkOnly){
         const listed=await fromList()
         if(listed&&(status?.state!=='Ready'||listed.state==='Submitted'))status={...(status?.listing?{listing:status.listing}:{}),...listed}
       }
-      return {ok:true,...(status||{state:'Needs input',message:'Waypoint could not read this posting. Try again.'})}
+      return {ok:true,...(status||{state:'Needs input',message:'Job Point could not read this posting. Try again.'})}
     }
-    // Read the posting first. The board can replace it as soon as Waypoint
+    // Read the posting first. The board can replace it as soon as Job Point
     // clicks, and the employer's name and experience are only shown there.
     const before=await read(),listing=before?.listing
     if(before?.state==='Ready')await pause(3000)
@@ -479,7 +479,7 @@ async function visitPosting(board,packet,checkOnly){
     // No answer often means that Apply worked and the board opened another
     // page. Find out below instead of losing the result.
     let result=await act({})
-    // The page changed by itself before Waypoint clicked. Start again once, from
+    // The page changed by itself before Job Point clicked. Start again once, from
     // a fresh copy, so that the first script cannot still be running in it.
     if(!result&&!clicked.has(tab.id)&&left()>75000&&!(await chrome.tabs.get(tab.id)).active){
       await chrome.tabs.update(tab.id,{url:jobUrl.href})
@@ -488,7 +488,7 @@ async function visitPosting(board,packet,checkOnly){
       if(again)await pause(1800)
       if(again&&!clicked.has(tab.id))result=await act({})
     }
-    if(!result&&!clicked.has(tab.id))return needsInput(name+' changed the page before Waypoint could click Apply. Nothing was sent. Try again.')
+    if(!result&&!clicked.has(tab.id))return needsInput(name+' changed the page before Job Point could click Apply. Nothing was sent. Try again.')
     // Hirist and IIM Jobs ask the recruiter's questions on a page of its own.
     for(let step=0;!result&&step<3&&left()>75000;step++){
       const page=await waitForTab(tab.id,15000)||await own()
@@ -509,7 +509,7 @@ async function visitPosting(board,packet,checkOnly){
         if(proof)result=proof
       }
     }
-    // The click may have worked without a message Waypoint knows. Open the same
+    // The click may have worked without a message Job Point knows. Open the same
     // posting once more and read the status that the board now shows.
     if(unclear()&&left()>40000){
       await pause(1500)
@@ -530,10 +530,10 @@ async function visitPosting(board,packet,checkOnly){
       if(listed)result={...result,...listed,...(listed.external?{message:name+' says that this employer takes applications on its own website. Open the original posting to apply there.'}:{})}
     }
     if(result)result.clicked=clicked.has(tab.id)
-    return {ok:true,...(listing?{listing}:{}),...(result||{state:'Unconfirmed',clicked:clicked.has(tab.id),message:name+' opened another page after Apply, and Waypoint found no answer there. Check '+name+' before you try again.'})}
+    return {ok:true,...(listing?{listing}:{}),...(result||{state:'Unconfirmed',clicked:clicked.has(tab.id),message:name+' opened another page after Apply, and Job Point found no answer there. Check '+name+' before you try again.'})}
   }catch(error){
     const closed=/^No tab with id/i.test(error?.message||'')
-    throw Object.assign(closed?Error('The '+name+' tab was closed before Waypoint had finished.'):error,{clicked:clicked.has(tab.id)})
+    throw Object.assign(closed?Error('The '+name+' tab was closed before Job Point had finished.'):error,{clicked:clicked.has(tab.id)})
   }finally{
     clicked.delete(tab.id)
     for(const id of opened){
@@ -582,7 +582,7 @@ chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{if(change.status==='compl
 chrome.tabs.onActivated.addListener(async({tabId})=>{const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});if(tab?.id===tabId)void sync(tab)})
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   if(sender.id!==chrome.runtime.id||message?.type!=='sync-connected-board'||!boardStarts[message.board])return
-  void syncOpenBoard(message.board).then(respond).catch(error=>respond({ok:false,error:error.message||'Waypoint could not sync this board.'}))
+  void syncOpenBoard(message.board).then(respond).catch(error=>respond({ok:false,error:error.message||'Job Point could not sync this board.'}))
   return true
 })
 chrome.runtime.onMessage.addListener((message,sender)=>{
@@ -591,11 +591,11 @@ chrome.runtime.onMessage.addListener((message,sender)=>{
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   if(['waypoint-page-shown','waypoint-sync-applied'].includes(message?.type)&&/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||'')&&sender.tab?.id){
     void (message.type==='waypoint-page-shown'?checkVisited():syncAllApplied(undefined,{all:message.all===true})).then(results=>respond({ok:results.some(result=>result.ok),results}))
-      .catch(error=>respond({ok:false,error:error.message||'Waypoint Helper could not read your applications.'})).finally(updateSoon)
+      .catch(error=>respond({ok:false,error:error.message||'Job Point Helper could not read your applications.'})).finally(updateSoon)
     return true
   }
   if(message?.type==='waypoint-sync-all-boards'&&/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||'')&&sender.tab?.id){
-    void refreshAll(false,true,message.roles).then(results=>respond({ok:results.some(result=>result.ok),results})).catch(error=>respond({ok:false,error:error.message||'Waypoint Helper could not sync the connected boards.'}))
+    void refreshAll(false,true,message.roles).then(results=>respond({ok:results.some(result=>result.ok),results})).catch(error=>respond({ok:false,error:error.message||'Job Point Helper could not sync the connected boards.'}))
     return true
   }
   if(!['waypoint-connect-board','waypoint-open-board','waypoint-board-status','waypoint-sync-board','waypoint-auto-apply','waypoint-check-application'].includes(message?.type)||!/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||'')||!sender.tab?.id)return
@@ -603,7 +603,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   if(!boardStarts[board]){respond({ok:false,error:'Unknown job board.'});return}
   if(message.type==='waypoint-auto-apply'||message.type==='waypoint-check-application'){
     void runApplication(board,message.packet,message.type==='waypoint-check-application').then(respond)
-      .catch(error=>respond({ok:false,error:error.message||'Waypoint could not run this application.',clicked:error.clicked===undefined?false:error.clicked})).finally(updateSoon)
+      .catch(error=>respond({ok:false,error:error.message||'Job Point could not run this application.',clicked:error.clicked===undefined?false:error.clicked})).finally(updateSoon)
     return true
   }
   if(message.type==='waypoint-board-status'){
@@ -611,7 +611,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
     return true
   }
   if(message.type==='waypoint-sync-board'){
-    void syncOpenBoard(board).then(respond).catch(error=>respond({ok:false,error:error.message||'Waypoint could not sync this board.'}))
+    void syncOpenBoard(board).then(respond).catch(error=>respond({ok:false,error:error.message||'Job Point could not sync this board.'}))
     return true
   }
   if(message.type==='waypoint-connect-board'&&!/^[A-F0-9]{16}$/.test(code||'')){respond({ok:false,error:'Invalid board connection request.'});return}
@@ -619,7 +619,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
     const domain=boards[board][0]
     const origins=['https://'+domain+'/*','https://www.'+domain+'/*']
     void chrome.permissions.contains({origins}).then(granted=>{
-      if(!granted){respond({ok:false,permissionRequired:true,error:'Open Waypoint Helper from the Chrome toolbar and choose Connect for '+board+'. Chrome will ask once for permission, then finish linking after sign-in.'});return}
+      if(!granted){respond({ok:false,permissionRequired:true,error:'Open Job Point Helper from the Chrome toolbar and choose Connect for '+board+'. Chrome will ask once for permission, then finish linking after sign-in.'});return}
       return chrome.storage.local.set({['waypoint-pair-'+board]:code,engineUrl:thisComputer}).then(()=>{
         respond({ok:true})
         openBoard(sender.tab.id,board)
@@ -639,7 +639,7 @@ async function askModel(request){
 }
 const readable=(messages,limit)=>Array.isArray(messages)&&messages.length>0&&messages.length<=6&&
   messages.every(item=>['system','user','assistant'].includes(item?.role)&&typeof item.content==='string')&&JSON.stringify(messages).length<=limit
-// Only an active Waypoint application tab can request a draft. The endpoint
+// Only an active Job Point application tab can request a draft. The endpoint
 // and the models stay fixed, and no board credentials are sent to the model.
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   if(message?.type!=='waypoint-draft'||sender.id!==chrome.runtime.id||!sender.tab?.id||
@@ -649,7 +649,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   void askModel({messages,maxTokens:320,format:'json',timeout:40000}).then(respond,()=>respond(null))
   return true
 })
-// The Waypoint website asks for summaries and drafts. Without a request it only
+// The Job Point website asks for summaries and drafts. Without a request it only
 // wants to know which model would answer.
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   if(message?.type!=='waypoint-local-model'||sender.id!==chrome.runtime.id||!sender.tab?.id||!/^http:\/\/(?:localhost|127\.0\.0\.1):4317\//.test(sender.url||''))return

@@ -1,4 +1,4 @@
-// Waypoint on somebody's own computer: no sign-in, no website and no server
+// Job Point on somebody's own computer: no sign-in, no website and no server
 // elsewhere. From the first visit to a sent application, with the real engine
 // and the real Helper from its folder. Only the job boards are stand-ins.
 import { test, expect } from '@playwright/test'
@@ -46,14 +46,14 @@ test('on your own computer you connect the same boards and apply, without any we
     // The development server has no live reload here.
     page.on('pageerror',error=>/^WebSocket closed/.test(error.message)||problems.push(error.message))
     await page.goto(site+'/')
-    await expect(page.getByRole('heading',{name:'Welcome to Waypoint'})).toBeVisible({timeout:20000})
+    await expect(page.getByRole('heading',{name:'Welcome to Job Point'})).toBeVisible({timeout:20000})
     expect((await call('/workspace')).jobs).toEqual([])
-    await page.getByRole('button',{name:'Get Waypoint Helper'}).click()
-    const card=page.getByRole('region',{name:'Waypoint Helper',exact:true})
+    await page.getByRole('button',{name:'Get Job Point Helper'}).click()
+    const card=page.getByRole('region',{name:'Job Point Helper',exact:true})
     await expect(card.locator('code')).toHaveText(/[\\/]extension$/)
     await expect(page.getByRole('link',{name:/Download/})).toHaveCount(0)
     await add(helper)
-    await expect(page.getByText(/^Waypoint Helper [\d.]+ is working$/)).toBeVisible({timeout:20000})
+    await expect(page.getByText(/^Job Point Helper [\d.]+ is working$/)).toBeVisible({timeout:20000})
 
     const accounts=page.getByRole('group',{name:'Job board accounts'}),board=name=>accounts.getByRole('article',{name,exact:true})
     const connect=name=>board(name).getByRole('button',{name:'Connect '+name+' in this Chrome profile'})

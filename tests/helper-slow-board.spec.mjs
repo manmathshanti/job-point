@@ -16,7 +16,7 @@ const announce=(name,seconds,busy)=>box(name,title+button,`document.querySelecto
   setTimeout(()=>dispatchEvent(new CustomEvent('jobseeker:apply-success',{detail:{jobId:${ids[name]}},cancelable:true})),${seconds*1000})})`)
 let clicks=[],lists=0,helper,page
 const pages=({hostname,pathname,search})=>{
-  if(hostname==='localhost')return '<h1>Waypoint</h1>'
+  if(hostname==='localhost')return '<h1>Job Point</h1>'
   if(hostname!=='www.hirist.com')return
   if(pathname==='/note'){clicks.push(search.slice(1));return 'ok'}
   if(pathname==='/applied-jobs'){

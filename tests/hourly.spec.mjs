@@ -8,7 +8,7 @@ const state=(ages,settings={})=>({settings,sources:ages.map((_,index)=>({id:'lis
   lastSync:{results:ages.map((age,index)=>({id:'list-'+index,date:new Date(at-age*minute).toISOString()}))}})
 
 test('the lists are read together once an hour, and never at the full hour',()=>{
-  expect(Object.values(openBoards).map(board=>board.every)).toEqual(Array(6).fill(60))
+  expect(Object.values(openBoards).map(board=>board.every)).toEqual(Array(7).fill(60))
   // Older than an hour: soon, after the boards have sent their own jobs.
   expect(nextListCheck(state([75,90]),at)).toBe(45000)
   // One turns an hour old in four minutes. Wait for it instead of skipping it for an hour.

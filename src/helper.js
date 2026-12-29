@@ -27,7 +27,7 @@ export function canAutoApply(data,job,helper){
 export function helperAutoApply(packet,{timeout=240000}={}){
   return new Promise((resolve,reject)=>{
     const nonce=crypto.randomUUID()
-    const timer=setTimeout(()=>finish(new Error('Waypoint Helper did not finish the application. Check its status in Chrome before retrying.')),timeout)
+    const timer=setTimeout(()=>finish(new Error('Job Point Helper did not finish the application. Check its status in Chrome before retrying.')),timeout)
     const finish=value=>{
       clearTimeout(timer)
       window.removeEventListener('message',onMessage)
@@ -35,7 +35,7 @@ export function helperAutoApply(packet,{timeout=240000}={}){
     }
     const onMessage=event=>{
       if(event.source!==window||event.origin!==location.origin||event.data?.source!=='waypoint-helper'||event.data?.type!=='AUTO_APPLY_RESULT'||event.data?.nonce!==nonce)return
-      finish(event.data.ok?event.data:Object.assign(new Error(event.data.error||'Waypoint Helper could not apply to this job.'),{clicked:event.data.clicked}))
+      finish(event.data.ok?event.data:Object.assign(new Error(event.data.error||'Job Point Helper could not apply to this job.'),{clicked:event.data.clicked}))
     }
     window.addEventListener('message',onMessage)
     window.postMessage({source:'waypoint',type:'AUTO_APPLY',nonce,board:packet.board,packet},location.origin)
@@ -55,13 +55,13 @@ async function readStatus(data,app,job){
   if(!board)throw Error('Connect '+job.browserApply+' in this Chrome profile first.')
   const ready=await helperMessage('WAYPOINT_HELPER_PING')
   // Read-only checks arrived in 2.3.1. A newer release must not block them.
-  if(!ready?.version||isOlderVersion(ready.version,'2.3.1'))throw Error('Update Waypoint Helper to '+helperVersion+' to check applications.')
+  if(!ready?.version||isOlderVersion(ready.version,'2.3.1'))throw Error('Update Job Point Helper to '+helperVersion+' to check applications.')
   const result=await helperMessage('CHECK_APPLICATION',{board:board.id,packet:{applicationId:app.id,job:{title:job.title,company:job.company,url:job.url}}},120000)
-  if(!result?.ok)throw Error(result?.error||'Waypoint Helper could not check this posting. Try again.')
+  if(!result?.ok)throw Error(result?.error||'Job Point Helper could not check this posting. Try again.')
   const saved=await api('/applications/'+app.id+'/board-check','POST',{state:result.state,message:result.message,receipt:result.receipt,listing:result.listing})
   return {...saved,message:String(saved.message||'').replace(job.browserApply+' · ','')}
 }
-// Waypoint clicked Apply but got no clear answer. The board knows it soon after,
+// Job Point clicked Apply but got no clear answer. The board knows it soon after,
 // so look there without being asked: at once, a few times in the first minutes,
 // after ten minutes, when an open Apply button proves that nothing was sent, and
 // twice more for a board that was slow all that time.
@@ -105,7 +105,7 @@ export async function saveResult(id,result,waits=[2000,5000,10000,20000,30000]){
     }catch(error){
       // The workspace answered and refused it, so sending it again is useless.
       if(error.status>=400&&error.status<500&&![401,408,429].includes(error.status)){keepResult(id);throw error}
-      if(error.status===401||attempt>=waits.length)throw Error('Waypoint could not save the result yet. It is kept in this browser and will be added when you open Waypoint again.')
+      if(error.status===401||attempt>=waits.length)throw Error('Job Point could not save the result yet. It is kept in this browser and will be added when you open Job Point again.')
       await new Promise(resolve=>setTimeout(resolve,waits[attempt]))
     }
   }
@@ -118,15 +118,18 @@ export async function saveKeptResults(){
 
 // All entry points use the same dispatch and receipt handling. Only a fresh
 // server-issued attempt may instruct the extension to act on a listing.
-export async function applyJob(data,job,overrides={}){
+export async function applyJob(data,job,overrides={},{auto=false}={}){
   const board=helperBoard(data,job)
   if(!canAutoApply(data,job))throw Error('Open this posting on the employer site to apply.')
+  if(auto&&!board)throw Error('Auto-apply needs a board that is connected with Job Point Helper.')
   if(!board)return api('/applications/start','POST',{jobId:job.id,approved:true})
   const ready=await helperMessage('WAYPOINT_HELPER_PING')
-  if(!ready?.protocol||ready.protocol<2)throw Error('Update Waypoint Helper to '+helperVersion+' and reload Waypoint before applying.')
+  if(!ready?.protocol||ready.protocol<2)throw Error('Update Job Point Helper to '+helperVersion+' and reload Job Point before applying.')
+  // Older ones would let the AI model answer an employer without you.
+  if(auto&&isOlderVersion(ready.version,'2.6.8'))throw Error('Update Job Point Helper to '+helperVersion+' to use auto-apply.')
   const link=await helperMessage('BOARD_STATUS',{board:board.id},4000)
   if(!link?.connected)throw Error('Open Boards and connect '+board.name+' in this Chrome profile.')
-  if(link.permissionRequired)throw Error('Allow Waypoint Helper access to '+board.name+' in Chrome.')
+  if(link.permissionRequired)throw Error('Allow Job Point Helper access to '+board.name+' in Chrome.')
   const resumeFile=data.masterPdf?await applicationResumeFile():null
   const app=data.applications.find(item=>item.jobId===job.id)
   const answers=[
@@ -134,11 +137,11 @@ export async function applyJob(data,job,overrides={}){
     ...(app?.questions||[]).filter(item=>item.value),
     ...Object.entries(data.answers||{}).map(([label,value])=>({label,value,origin:'Remembered'}))
   ]
-  const start=await api('/applications/start','POST',{jobId:job.id,approved:true,helper:true,protocol:2})
+  const start=await api('/applications/start','POST',{jobId:job.id,approved:true,helper:true,protocol:2,...(auto?{auto:true}:{})})
   if(start.next!=='helper'||!start.attempt)return start
   let result
   try{
-    result=await helperAutoApply({applicationId:start.appId,board:board.id,job:{...job,url:start.url},profile:data.profile,answers,resumeFile})
+    result=await helperAutoApply({applicationId:start.appId,board:board.id,job:{...job,url:start.url},profile:data.profile,answers,resumeFile,...(auto?{auto:true}:{})})
   }catch(error){
     // Only the Helper can say that it did not click. Anything else stays open.
     result=error.clicked===false?{state:'Needs input',clicked:false,message:error.message+' Nothing was sent.'}:

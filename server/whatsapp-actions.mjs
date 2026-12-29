@@ -33,17 +33,17 @@ export function takeWhatsAppCommand(input){
   const [,verb,code,value]=command
   const type=verb.toUpperCase()
   const action=(read().whatsappActions||[]).find(v=>v.code===code.toUpperCase()&&v.kind===type&&!v.used&&Date.parse(v.expires)>Date.now())
-  if(!action)return 'This Waypoint code has already been used or has expired. Use a code from a current message.'
+  if(!action)return 'This Job Point code has already been used or has expired. Use a code from a current message.'
   let confirmation
   if(type==='QUEUE'){
     const app=queue(action.target)
-    confirmation='Added to your Waypoint review queue. Open Waypoint to review and submit '+(read().jobs.find(j=>j.id===app.jobId)?.title||'the application')+'.'
+    confirmation='Added to your Job Point review queue. Open Job Point to review and submit '+(read().jobs.find(j=>j.id===app.jobId)?.title||'the application')+'.'
   } else {
     const [id,questionId]=action.target.split('|')
     const app=read().applications.find(a=>a.id===id)
     if(!value?.trim() || !app?.questions.some(q=>q.id===questionId))return 'Include your answer after the question code.'
     question(id,{questionId,value:value.trim().slice(0,1500),remember:false})
-    confirmation='Your answer was saved to this application. Review the rest of the form in Waypoint.'
+    confirmation='Your answer was saved to this application. Review the rest of the form in Job Point.'
   }
   change(state=>{const saved=(state.whatsappActions||[]).find(v=>v.code===action.code);if(saved)saved.used=true})
   return confirmation
@@ -86,7 +86,7 @@ export function startWhatsAppReceiver(){
     res.sendStatus(200)
   }))
   const port=Number(env.WHATSAPP_WEBHOOK_PORT || 4318)
-  const server=hook.listen(port,'127.0.0.1',()=>console.log('Waypoint WhatsApp receiver at http://127.0.0.1:'+port+'/webhook'))
+  const server=hook.listen(port,'127.0.0.1',()=>console.log('Job Point WhatsApp receiver at http://127.0.0.1:'+port+'/webhook'))
   server.on('error',err=>console.error('WhatsApp receiver:',err.message))
   return server
 }

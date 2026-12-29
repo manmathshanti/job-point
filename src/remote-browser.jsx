@@ -59,7 +59,7 @@ export function RemoteBrowser({kind,id,title,close,finish,opening=false,issue=''
         <Button icon={ArrowUp} disabled={sending||opening||!frame} onClick={()=>input({type:'scroll',delta:-650})}>Scroll up</Button>
         <Button icon={ArrowDown} disabled={sending||opening||!frame} onClick={()=>input({type:'scroll',delta:650})}>Scroll down</Button>
       </div>
-      <p className="hint">Enter any sign-in or verification details directly in the portal. Waypoint keeps the browser session for future applications.</p></>}
+      <p className="hint">Enter any sign-in or verification details directly in the portal. Job Point keeps the browser session for future applications.</p></>}
       {notice&&<p className="connector-signin-notice" role="status">{notice}</p>}
       {issue?<Button onClick={close}>Back to connections</Button>:<Button tone="primary" disabled={sending||opening} loading={finishing||opening} onClick={complete}>{opening?'Opening session…':finishing?'Verifying…':'Done'}</Button>}
     </section>

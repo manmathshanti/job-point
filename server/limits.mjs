@@ -1,4 +1,4 @@
-// Counts requests, so that one visitor cannot slow Waypoint down for the rest.
+// Counts requests, so that one visitor cannot slow Job Point down for the rest.
 const counters=new Map()
 export function allow(name,most,ms){
   const now=Date.now(),counter=counters.get(name)

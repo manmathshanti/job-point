@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useMemo,useState } from 'react'
 
-// The online Waypoint and one on your own computer both work with the Helper.
+// The online Job Point and one on your own computer both work with the Helper.
 export const usesHelper=data=>Boolean(data.cloud||data.localHelper)
 export function helperMessage(type,payload={},timeout=1800){
   const nonce=crypto.randomUUID()
@@ -20,7 +20,7 @@ export function helperMessage(type,payload={},timeout=1800){
 const pauses=()=>{try{return JSON.parse(localStorage.getItem('waypoint-board-pauses'))||{}}catch{return {}}}
 export const pausedBoard=board=>{
   const pause=pauses()[board.id]
-  return pause?.until>Date.now()?board.name+' is not letting Waypoint in right now. Waypoint tries again after '+pause.time+'. The jobs you have from it stay.':''
+  return pause?.until>Date.now()?board.name+' is not letting Job Point in right now. Job Point tries again after '+pause.time+'. The jobs you have from it stay.':''
 }
 export function notePause(board,result){
   const [,time,hour,minute,half]=/refusing this Chrome.* until ((\d{1,2})[:.](\d{2})\s*([ap]\.?m)?\.?)$/i.exec(result?.error||result?.warning||'')||[]
@@ -37,7 +37,7 @@ export function notePause(board,result){
   return pausedBoard(board)
 }
 
-// The Helper in one Chrome brings a board to one Waypoint account. When several
+// The Helper in one Chrome brings a board to one Job Point account. When several
 // people sign in here, remember who connected it last, so that nobody sees a
 // board as theirs while its jobs go to somebody else.
 const peopleKey='waypoint-board-people'

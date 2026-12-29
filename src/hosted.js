@@ -111,7 +111,7 @@ export async function apiFetch(path,options={}){
   try {
     response=await fetch(apiOrigin+'/api'+path,{...options,signal:options.signal||(path==='/refresh'?AbortSignal.timeout(200000):undefined),headers,credentials:'omit',mode:'cors',...(isCloud?{}:{targetAddressSpace:'loopback'})})
   } catch {
-    throw Error(isCloud?'Could not reach the cloud job engine. Try again shortly.':'Could not reach Waypoint on this computer. Start Waypoint and allow local network access in Chrome.')
+    throw Error(isCloud?'Could not reach the cloud job engine. Try again shortly.':'Could not reach Job Point on this computer. Start Job Point and allow local network access in Chrome.')
   }
   if(response.status===401)localStorage.removeItem(isCloud?cloudTokenKey:tokenKey)
   return response
@@ -136,6 +136,6 @@ export async function applicationResumeFile(path='/profile/resume/pdf'){
   const bytes=new Uint8Array(await response.arrayBuffer())
   let binary=''
   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000))
-  const name=(response.headers.get('content-disposition')||'').match(/filename="?([^";\r\n]+)/i)?.[1]||'Waypoint-resume.pdf'
+  const name=(response.headers.get('content-disposition')||'').match(/filename="?([^";\r\n]+)/i)?.[1]||'Job-Point-resume.pdf'
   return {name,data:btoa(binary)}
 }
