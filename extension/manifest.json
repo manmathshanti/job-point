@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Job Point Application Helper",
-  "version": "2.6.8",
+  "version": "2.6.9",
   "icons": {"16":"icon-16.png","48":"icon-48.png","128":"icon-128.png"},
   "description": "Sync job boards and apply from your signed-in Chrome profile using your saved Job Point profile.",
   "permissions": [

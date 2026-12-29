@@ -463,6 +463,9 @@ export async function applyOnBoard(packet){
 
   // ---- Naukri asks one question at a time in a chat panel ----
   // Its close button can submit the answers so far, so it is never touched.
+  // "Skip this question" stands beside the box for the answer, and can show up
+  // before it. It is never an answer, and never pressed.
+  const skips=text=>/^skip(?: (?:this|the))?(?: questions?)?$/i.test(text)
   const chat=()=>{
     const list=document.querySelector('[id^="chatList_"]')
     if(!list||!visible(list)||list.closest('.chatbot_Hidden'))return null
@@ -473,7 +476,7 @@ export async function applyOnBoard(packet){
     if([...list.querySelectorAll('.loader,#typing')].some(visible)||!said.length)return {busy:true}
     const all=selector=>[...box.querySelectorAll(selector)].filter(current)
     const save=()=>[...box.querySelectorAll('[id^="sendMsg_"]')].find(el=>visible(el)&&!el.closest('.visibility-hidden,.d-none'))
-    const inputs=all('input.ssrc__radio,input.mcc__checkbox'),chips=all('.chatbot_Chip').filter(visible),listed=all('li.ssc__listLi')
+    const inputs=all('input.ssrc__radio,input.mcc__checkbox').filter(el=>!skips(optionText(el))),chips=all('.chatbot_Chip').filter(el=>visible(el)&&!skips(clean(el.innerText))),listed=all('li.ssc__listLi').filter(el=>!skips(clean(el.innerText||el.textContent)))
     const birth=['day','month','year'].map(part=>all('input.dob__input.'+part)[0])
     // After the last answer the panel may say goodbye and then close itself.
     const goodbye=!said.at(-1).includes('?')&&/^(?:thank(?:s| you)|great|perfect|awesome|that(?:['’]s| is) (?:all|it)|we have (?:received|recorded)|your (?:responses?|answers?|application))\b/i.test(said.at(-1))&&!/\b(?:enter|share|provide|tell|select|choose|mention|specify|confirm|answer (?:the|a|this)|please)\b/i.test(said.at(-1))

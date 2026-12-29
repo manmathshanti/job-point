@@ -1,6 +1,6 @@
 // Keep this equal to extension/manifest.json. `npm run build:helper` packages
 // the download and tests/helper-release.spec.mjs checks that they all agree.
-export const helperVersion='2.6.8'
+export const helperVersion='2.6.9'
 export const helperDownload='/waypoint-helper-v'+helperVersion+'.zip'
 export function isOlderVersion(version,latest=helperVersion){
   const parts=value=>String(value||'0').split('.').map(part=>Number.parseInt(part,10)||0)

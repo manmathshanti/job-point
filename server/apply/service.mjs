@@ -1,3 +1,4 @@
+import { realOptions } from '../../shared/questions.mjs'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { applicationBrowser } from './browser.mjs'
 import { read, change, now, notify } from '../store.mjs'
@@ -270,7 +271,7 @@ function beginHelperAttempt(id,board,auto){
 function boardQuestion(raw){
   const item=raw&&typeof raw==='object'?raw:{label:raw}
   const label=String(item.label||'').trim().slice(0,500)
-  const options=Array.isArray(item.options)?[...new Set(item.options.map(option=>String(option).trim().slice(0,300)).filter(Boolean))].slice(0,80):[]
+  const options=Array.isArray(item.options)?[...new Set(realOptions(item.options).map(option=>String(option).trim().slice(0,300)).filter(Boolean))].slice(0,80):[]
   const limit=Math.floor(Number(item.limit))
   return {label,...(options.length?{options,multiple:item.multiple===true}:{}),...(item.number===true?{number:true}:{}),
     ...(limit>0&&limit<=5000?{limit}:{}),...(item.hint?{hint:String(item.hint).slice(0,60)}:{})}

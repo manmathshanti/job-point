@@ -21,7 +21,7 @@ test('answer choices, limits and details from the posting reach the workspace',a
         window.packets.push(packet.answers)
         reply({type:'AUTO_APPLY_RESULT',listing:{company:'Choices Limited',years:'2-4 years'},...(window.packets.length>1?{state:'Submitted',receipt:'Choices receipt 1',message:'Confirmed'}:{state:'Needs input',message:'The recruiter asks 4 questions that need your answers.',questions:[
           {label:'Work from the Pune office?',options:['Yes','No'],multiple:false},{label:'Tools you have used',options:['LangChain','CrewAI','AutoGen'],multiple:true},
-          {label:'Years of experience in C++?',number:true},{label:'One line about you',limit:20}]})})
+          {label:'Years of experience in C++?',number:true},{label:'One line about you',limit:20,options:['Skip this question'],multiple:true}]})})
       }
     })
   },helperVersion)

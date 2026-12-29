@@ -74,7 +74,7 @@ const screening=id=>`<title>Screening</title><div class="applyFlowContainer"><p>
 // ---- Naukri: one question at a time in a chat panel ----
 const naukri=`<header>Hi, Ada</header><main><section><div><h1>AI Engineer</h1></div><div><button id="apply-button" class="apply-button">Apply</button><button>Save</button></div></section></main>
   <div id="chatbot-container"></div><script>${send}
-  const steps=[{ask:'How many years of experience do you have in LangChain?',text:true},{ask:'Are you comfortable with a hybrid role in Pune?',radio:['Yes','No']},
+  const steps=[{ask:'How many years of experience do you have in LangChain?',text:true,skip:true},{ask:'Are you comfortable with a hybrid role in Pune?',radio:['Yes','No']},
     {ask:'Select your notice period',chips:['15 Days or less','1 Month','2 Months']},{ask:'Pick the clouds you know',checks:['AWS','Azure','GCP']}]
   const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms)),given=[]
   document.querySelector('#apply-button').onclick=async()=>{
@@ -99,7 +99,9 @@ const naukri=`<header>Hi, Ada</header><main><section><div><h1>AI Engineer</h1></
       given.push([step.ask,text]);const li=document.createElement('li');li.className='userItem';li.innerHTML='<div class="userMsg"></div>';li.firstChild.textContent=text;list.append(li);next(index+1)}
     document.querySelector('.sendMsgbtn_container').classList.toggle('visibility-hidden',Boolean(step.chips))
     save.firstChild.onclick=()=>save.classList.contains('disabled')||done(value)
-    if(step.text){area.innerHTML='<div class="chatbot_SendMessageContainer"><div id="userInput_x" class="textArea" contenteditable="true"></div></div>';area.querySelector('.textArea').addEventListener('input',event=>ready(event.target.textContent))}
+    // The live chat offers to skip, and shows that button before the box.
+    if(step.skip){area.innerHTML='<div class="chipsContainer"><div class="chatbot_Chip chipItem"><span>Skip this question</span></div></div>';area.querySelector('.chatbot_Chip').onclick=()=>send('wrong','skipped');await pause(1200)}
+    if(step.text){area.innerHTML=(step.skip?area.innerHTML:'')+'<div class="chatbot_SendMessageContainer"><div id="userInput_x" class="textArea" contenteditable="true"></div></div>';area.querySelector('.textArea').addEventListener('input',event=>ready(event.target.textContent))}
     if(step.radio){area.innerHTML='<div class="singleselect-radiobutton-container">'+step.radio.map(name=>'<input class="ssrc__radio" type="radio" name="radio-button" id="'+name+'" value="'+name+'"><label class="ssrc__label" for="'+name+'">'+name+'</label>').join('')+'</div>';area.onchange=event=>ready(event.target.value)}
     if(step.checks){area.innerHTML='<div class="multicheckboxes-container">'+step.checks.map(name=>'<input class="mcc__checkbox" type="checkbox" id="'+name+'" value="'+name+'"><label class="mcc__label" for="'+name+'">'+name+'</label>').join('')+'</div>';area.onchange=()=>ready([...area.querySelectorAll('input:checked')].map(el=>el.value).join(', '))}
     if(step.chips){area.onchange=null;area.innerHTML='<div class="chipsContainer">'+step.chips.map(name=>'<div class="chatbot_Chip chipItem"><span>'+name+'</span></div>').join('')+'</div>';area.querySelectorAll('.chatbot_Chip').forEach(el=>el.onclick=()=>done(el.textContent))}

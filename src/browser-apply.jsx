@@ -4,6 +4,7 @@ import { api, Button, clock, Field, Hint, Modal, Panel } from './ui'
 import { RemoteBrowser } from './remote-browser'
 import { checkApplication, checkTime, currentPortal } from './helper'
 import { ApplyOnSite } from './applied'
+import { realOptions } from '../shared/questions.mjs'
 
 // The saved states, said the way a person would.
 const stateNames={'Submitted':'Application sent','Unconfirmed':'Job Point is not sure this was sent','Needs input':'Job Point needs your help','Connection needed':'Connect your account first','Sign-in needed':'Sign in to continue','Unavailable':'This job is closed','Review in Chrome':'Check the form in Chrome','Resume review':'Check your resume','Resume changed':'Your resume changed','Apply on job board':'Apply on the job board','Already applied':'You already applied','Blocked':'The website stopped this attempt'}
@@ -14,13 +15,14 @@ function StateBanner({state,title,children}){
 }
 // The board's own answer choices, so that an answer always fits its form.
 export function QuestionField({item,value,onChange}){
-  if(item.options?.length&&item.multiple){
+  const options=realOptions(item.options)
+  if(options.length&&item.multiple){
     const chosen=value.split('\n').filter(Boolean)
-    return <fieldset className="question-choices"><legend>{item.label}</legend>{item.options.map(option=><label className="check" key={option}>
-      <input type="checkbox" checked={chosen.includes(option)} onChange={event=>onChange(item.options.filter(name=>name===option?event.target.checked:chosen.includes(name)).join('\n'))}/> {option}</label>)}</fieldset>
+    return <fieldset className="question-choices"><legend>{item.label}</legend>{options.map(option=><label className="check" key={option}>
+      <input type="checkbox" checked={chosen.includes(option)} onChange={event=>onChange(options.filter(name=>name===option?event.target.checked:chosen.includes(name)).join('\n'))}/> {option}</label>)}</fieldset>
   }
-  if(item.options?.length)return <Field label={item.label} as="select" required value={value} onChange={event=>onChange(event.target.value)}>
-    <option value="">Choose an answer</option>{item.options.map(option=><option key={option}>{option}</option>)}</Field>
+  if(options.length)return <Field label={item.label} as="select" required value={value} onChange={event=>onChange(event.target.value)}>
+    <option value="">Choose an answer</option>{options.map(option=><option key={option}>{option}</option>)}</Field>
   if(item.number)return <Field label={item.label} type="number" min="0" step="any" required value={value} onChange={event=>onChange(event.target.value)}/>
   return <Field label={item.label} as="textarea" rows="2" required maxLength={item.limit||1500} placeholder={item.hint} value={value} onChange={event=>onChange(event.target.value)}/>
 }
